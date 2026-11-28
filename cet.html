@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3eee1">
+<title>МаТема · Сет</title>
+<style>
+  :root{
+    --bg:#f3eee1;
+    --paper:#faf7ef;
+    --ink:#2c2721;
+    --soft:#544c41;
+    --muted:#7b7264;
+    --line:#e1d7c4;
+    --accent:#8a6b4a;
+    --red:#a03e2c;
+    --green:#5e7656;
+    --purple:#6a5884;
+    --err:#8d4738;
+    --ok:#4f6b45;
+  }
+  *{box-sizing:border-box}
+  html{height:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    display:flex;justify-content:center;align-items:flex-start;
+    min-height:100dvh;height:auto;overflow-y:auto;overflow-x:hidden;
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .app{width:100%;max-width:430px;display:flex;flex-direction:column;gap:10px;align-items:center}
+  .app > *{flex:0 0 auto}
+  header{text-align:center}
+  .kicker{margin:0 0 2px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  h1{margin:0 0 2px;font-family:Georgia,serif;font-weight:400;font-size:clamp(20px,5.6vw,24px);line-height:1.15}
+  .sub{margin:0;font-size:12px;color:var(--soft)}
+
+  .status{display:flex;gap:8px;align-items:center;justify-content:center;font-size:12.5px;color:var(--soft);min-height:18px;text-align:center}
+  .pill{border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums;color:var(--ink)}
+  .msg{min-height:18px}
+
+  .board{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+    width:100%;
+  }
+  .card{
+    position:relative;height:clamp(92px, calc((100dvh - 360px) / 4), 210px);
+    border:1px solid #d8ccb6;
+    background:#fffdf8;
+    border-radius:8px;padding:0;cursor:pointer;
+    display:block;overflow:hidden;
+    transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+  }
+  .card svg{display:block;width:100%;height:100%}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(138,107,74,.35);transform:translateY(-2px)}  .card.hint{box-shadow:0 0 0 3px rgba(79,107,69,.45)}
+  .card.err{animation:shake .3s}
+  .card.gone{opacity:0;transform:scale(.9);pointer-events:none}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-4px)}
+    75%{transform:translateX(4px)}
+  }
+
+  .board.d15 .card{height:clamp(84px, calc((100dvh - 360px) / 5), 210px)}
+
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  button.tool{
+    font:inherit;font-size:14px;padding:12px 10px;border-radius:10px;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;
+  }
+  button.tool.primary{background:var(--accent);border-color:var(--accent);color:#fff6ec}
+  button.tool:active{transform:translateY(1px)}
+
+  .rules{margin:0;font-size:11.5px;color:var(--muted);text-align:center;max-width:34ch}
+  .explain{margin:0;font-size:11.5px;line-height:1.35;color:var(--err);text-align:center;max-width:38ch;min-height:0;overflow-wrap:anywhere}
+  .win{color:var(--ok);font-weight:600}
+  @media (max-height:700px){
+    .rules{display:none}
+    .app{gap:8px}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <p class="kicker">МаТема · Игротека</p>
+    <h1>Сет</h1>
+    <p class="sub">Три карты, у которых каждый признак либо одинаков у всех, либо различен у всех</p>
+  </header>
+
+  <div class="status">
+    <span class="pill" id="score">0</span>
+    <span class="msg" id="msg">сетов собрано</span>
+    <span class="pill" id="left">в колоде 69</span>
+  </div>
+
+  <div class="board" id="board" role="group" aria-label="Игровое поле"></div>
+
+  <p class="explain" id="explain"></p>
+
+  <div class="tools">
+    <button class="tool primary" id="hint" type="button">Подсказка</button>
+    <button class="tool" id="restart" type="button">Заново</button>
+  </div>
+
+  <p class="rules">По каждому из четырёх признаков — число, форма, цвет, штриховка — три карты должны быть либо все одинаковы, либо все разные. Два одинаковых и одно другое — уже не сет.</p>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="stripe-red" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#faf7ef"/>
+      <line x1="0" y1="0" x2="7" y2="0" stroke="#a03e2c" stroke-width="3.4"/>
+    </pattern>
+    <pattern id="stripe-green" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#faf7ef"/>
+      <line x1="0" y1="0" x2="7" y2="0" stroke="#5e7656" stroke-width="3.4"/>
+    </pattern>
+    <pattern id="stripe-purple" width="7" height="7" patternUnits="userSpaceOnUse">
+      <rect width="7" height="7" fill="#faf7ef"/>
+      <line x1="0" y1="0" x2="7" y2="0" stroke="#6a5884" stroke-width="3.4"/>
+    </pattern>
+  </defs>
+</svg>
+
+<script>
+(function(){
+  "use strict";
+
+  var COLORS = ["red", "green", "purple"];
+  var SHAPES = ["oval", "diamond", "squiggle"];
+  var FILLS = ["open", "striped", "solid"];
+  var NAMES_C = {red:"красный", green:"зелёный", purple:"фиолетовый"};
+  var NAMES_S = {oval:"овал", diamond:"ромб", squiggle:"волна"};
+  var NAMES_F = {open:"пустая", striped:"полосатая", solid:"сплошная"};
+
+  var boardEl = document.getElementById("board");
+  var scoreEl = document.getElementById("score");
+  var leftEl = document.getElementById("left");
+  var msgEl = document.getElementById("msg");
+
+  var deck = [], board = [], selected = [], score = 0, busy = false;
+  var explainEl = document.getElementById("explain");
+
+  function makeDeck(){
+    var d = [];
+    for (var n = 0; n < 3; n++)
+      for (var s = 0; s < 3; s++)
+        for (var c = 0; c < 3; c++)
+          for (var f = 0; f < 3; f++)
+            d.push({n:n, s:s, c:c, f:f, id:n + "-" + s + "-" + c + "-" + f});
+    return d;
+  }
+
+  function shuffle(a){
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function isSet(a, b, c){
+    var keys = ["n", "s", "c", "f"];
+    for (var i = 0; i < keys.length; i++){
+      var k = keys[i], x = a[k], y = b[k], z = c[k];
+      var same = (x === y && y === z);
+      var diff = (x !== y && y !== z && x !== z);
+      if (!same && !diff) return false;
+    }
+    return true;
+  }
+
+  function findSet(cards){
+    for (var i = 0; i < cards.length; i++)
+      for (var j = i + 1; j < cards.length; j++)
+        for (var k = j + 1; k < cards.length; k++)
+          if (cards[i] && cards[j] && cards[k] && isSet(cards[i], cards[j], cards[k]))
+            return [i, j, k];
+    return null;
+  }
+
+  var SHAPE_SVG = {
+    oval: '<ellipse cx="0" cy="0" rx="30" ry="17"/>',
+    diamond: '<polygon points="0,-27 27,0 0,27 -27,0"/>',
+    squiggle: '<path d="M-29,-8 C-29,-26 -10,-28 2,-14 C14,0 27,-8 29,6 C31,24 12,28 0,14 C-12,0 -27,10 -29,-8 Z"/>'
+  };
+
+  function cardSVG(card){
+    var color = COLORS[card.c];
+    var shape = SHAPES[card.s];
+    var fillStyle = FILLS[card.f];
+    var count = card.n + 1;
+    var layout = count === 1 ? {ys:[65], k:1} : count === 2 ? {ys:[44, 86], k:0.7} : {ys:[30, 65, 100], k:0.55};
+
+    var paintAttr;
+    if (fillStyle === "solid") paintAttr = 'fill="' + color + '" stroke="' + color + '"';
+    else if (fillStyle === "striped") paintAttr = 'fill="url(#stripe-' + color + ')" stroke="' + color + '"';
+    else paintAttr = 'fill="none" stroke="' + color + '"';
+
+    var parts = [];
+    for (var i = 0; i < layout.ys.length; i++){
+      parts.push('<g transform="translate(50,' + layout.ys[i] + ') scale(' + layout.k + ')" ' +
+                 paintAttr + ' stroke-width="' + (4 / layout.k) + '" stroke-linejoin="round">' +
+                 SHAPE_SVG[shape] + '</g>');
+    }
+    return '<svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + parts.join("") + '</svg>';
+  }
+
+  function render(){
+    boardEl.innerHTML = "";
+    board.forEach(function(card, i){
+      if (!card) return;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "card" + (selected.indexOf(i) >= 0 ? " sel" : "");
+      b.dataset.i = i;
+      b.setAttribute("aria-label",
+        (card.n + 1) + " " + NAMES_S[SHAPES[card.s]] + ", " + NAMES_C[COLORS[card.c]] + ", " + NAMES_F[FILLS[card.f]]);
+      b.innerHTML = cardSVG(card);
+      b.addEventListener("click", function(){ pick(i); });
+      boardEl.appendChild(b);
+    });
+    scoreEl.textContent = score;
+    leftEl.textContent = "в колоде " + deck.length;
+    boardEl.classList.toggle("d15", board.length > 12);
+  }
+
+  function pick(i){
+    if (busy || !board[i]) return;
+    explainEl.textContent = "";
+    var at = selected.indexOf(i);
+    if (at >= 0) selected.splice(at, 1); else selected.push(i);
+    paintSelection();
+    if (selected.length === 3) check();
+  }
+
+  function paintSelection(){
+    for (var k = 0; k < boardEl.children.length; k++){
+      var el = boardEl.children[k];
+      var idx = +el.dataset.i;
+      if (selected.indexOf(idx) >= 0) el.classList.add("sel");
+      else el.classList.remove("sel");
+    }
+  }
+
+  function whyNot(a, b, c){
+    var keys = [
+      {k:"n", label:"число", names:null},
+      {k:"s", label:"форма", names:NAMES_S},
+      {k:"c", label:"цвет", names:NAMES_C},
+      {k:"f", label:"штриховка", names:NAMES_F}
+    ];
+    var fails = [];
+    keys.forEach(function(item){
+      var x = a[item.k], y = b[item.k], z = c[item.k];
+      var same = (x === y && y === z);
+      var diff = (x !== y && y !== z && x !== z);
+      if (!same && !diff){
+        var vals = [x, y, z].map(function(v){
+          return item.names ? item.names[SHAPES[v]] || item.names[COLORS[v]] || item.names[FILLS[v]] || v : (v + 1);
+        });
+        fails.push(item.label + " " + vals.join(" · "));
+      }
+    });
+    return fails;
+  }
+
+  function check(){
+    var idx = selected.slice();
+    var cards = idx.map(function(i){ return board[i]; });
+    if (isSet(cards[0], cards[1], cards[2])){
+      busy = true;
+      score++;
+      selected = [];
+      explainEl.textContent = "";
+      msgEl.textContent = "сет найден";
+      var nodes = boardEl.querySelectorAll(".card");
+      idx.forEach(function(i){
+        var el = boardEl.querySelector('.card[data-i="' + i + '"]');
+        if (el) el.classList.add("gone");
+      });
+      setTimeout(function(){
+        try {
+          var remaining = board.length - 3;
+          var need = Math.min(3, Math.max(0, 12 - remaining));
+          idx.forEach(function(i, pos){
+            if (pos < need && deck.length) board[i] = deck.pop();
+            else board[i] = null;
+          });
+          board = board.filter(Boolean);
+          refill();
+          render();
+          checkWin();
+        } finally {
+          busy = false;
+        }
+      }, 220);
+    } else {
+      var fails = whyNot(cards[0], cards[1], cards[2]);
+      explainEl.textContent = fails.length ? "не сет: " + fails.slice(0, 2).join("; ") : "не сет";
+      msgEl.textContent = "не сет — попробуйте другую тройку";
+      idx.forEach(function(i){
+        var el = boardEl.querySelector('.card[data-i="' + i + '"]');
+        if (el) el.classList.add("err");
+      });
+      setTimeout(function(){
+        idx.forEach(function(i){
+          var el = boardEl.querySelector('.card[data-i="' + i + '"]');
+          if (el) el.classList.remove("err");
+        });
+        selected = [];
+        paintSelection();
+      }, 340);
+    }
+  }
+
+  function refill(){
+    // если сета нет — добавляем по три, пока не появится (или пока есть колода)
+    var guard = 0;
+    while (!findSet(board) && deck.length && guard < 8){
+      for (var k = 0; k < 3 && deck.length; k++) board.push(deck.pop());
+      guard++;
+    }
+  }
+
+  function checkWin(){
+    if (!deck.length && !findSet(board)){
+      msgEl.innerHTML = '<span class="win">Колода разобрана: ' + score + ' сетов</span>';
+    }
+  }
+
+  function start(){
+    deck = shuffle(makeDeck());
+    board = [];
+    selected = [];
+    score = 0;
+    busy = false;
+    explainEl.textContent = "";
+    for (var i = 0; i < 12 && deck.length; i++) board.push(deck.pop());
+    refill();
+    msgEl.textContent = "сетов собрано";
+    render();
+  }
+
+  document.getElementById("hint").addEventListener("click", function(){
+    var s = findSet(board);
+    if (!s){ msgEl.textContent = "сетов на столе нет"; return; }
+    s.forEach(function(i){
+      var el = boardEl.querySelector('.card[data-i="' + i + '"]');
+      if (el) el.classList.add("hint");
+    });
+    msgEl.textContent = "вот один из сетов";
+    setTimeout(function(){
+      var els = boardEl.querySelectorAll(".card.hint");
+      for (var i = 0; i < els.length; i++) els[i].classList.remove("hint");
+    }, 1800);
+  });
+
+  document.getElementById("restart").addEventListener("click", start);
+
+  window.__setGame = { get board(){ return board; }, get deck(){ return deck; },
+                       get score(){ return score; }, findSet: findSet, isSet: isSet };
+
+  start();
+})();
+</script>
+</body>
+</html>
