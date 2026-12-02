@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eee1">
+<title>Календарь ожидания · МаТема</title>
+<style>
+  :root{
+    --bg:#f3eee1; --paper:#faf7ef; --ink:#2c2721; --soft:#544c41; --muted:#6f665a;
+    --line:#e1d7c4; --accent:#8a6b4a; --ok:#4a6b3d; --no:#a5503f;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .app{max-width:460px;margin:0 auto;padding:16px 14px 20px}
+  header{text-align:center;margin-bottom:16px}
+  .kicker{margin:0 0 8px;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  h1{margin:0 0 5px;font-family:var(--serif);font-weight:400;font-size:26px;line-height:1.1;letter-spacing:.01em}
+  .sub{margin:0;font-size:13px;color:var(--muted)}
+  .bar{height:6px;border-radius:6px;background:#e6ddc9;overflow:hidden;margin:14px 0 7px}
+  .fill{height:100%;width:0;background:var(--accent);border-radius:6px;transition:width .3s ease}
+  .count{margin:0;font-size:12px;letter-spacing:.04em;color:var(--muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  .cell{
+    position:relative;aspect-ratio:1/0.95;min-height:70px;border-radius:13px;
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    font-family:var(--serif);font-size:22px;line-height:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    cursor:pointer;padding:0;transition:transform .12s ease,background .2s ease;
+  }
+  .cell:active{transform:scale(.96)}
+  .cell .mark{font-family:var(--sans);font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .cell.locked{background:#ece3d1;border-style:dashed;color:#b6ab97}
+  .cell.locked .mark{color:#b6ab97}
+  .cell.solved{background:#e9efe2;border-color:#c3d3b3;color:#3f5f34}
+  .cell.solved .mark{color:#6d8a5c}
+
+  footer{margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  footer p{margin:0 0 6px;font-size:11px;line-height:1.45;color:var(--muted)}
+  .reset{background:none;border:none;padding:0;font:inherit;font-size:11.5px;color:#a08d74;text-decoration:underline;cursor:pointer}
+
+  .backdrop{position:fixed;inset:0;background:rgba(44,39,33,.4);opacity:0;pointer-events:none;transition:opacity .22s ease;z-index:10}
+  .backdrop.on{opacity:1;pointer-events:auto}
+  .sheet{
+    position:fixed;left:0;right:0;bottom:0;z-index:11;background:var(--paper);
+    border-radius:18px 18px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom,0px));
+    transform:translateY(115%);transition:transform .26s ease;
+    box-shadow:0 -8px 30px rgba(44,39,33,.18);max-height:92vh;overflow:auto;
+  }
+  .sheet.on{transform:translateY(0)}
+  .sheet-day{margin:0 0 10px;font-size:10.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted)}
+  .task{margin:0 0 16px;font-family:var(--serif);font-size:18.5px;line-height:1.38;color:var(--ink)}
+  .row{display:flex;gap:8px}
+  input{
+    flex:1 1 auto;min-width:0;font-family:var(--sans);font-size:16px;color:var(--ink);
+    background:#fff;border:1px solid var(--line);border-radius:11px;padding:12px 13px;outline:none;
+  }
+  input:focus{border-color:var(--accent)}
+  .btn{
+    flex:0 0 auto;background:var(--accent);color:#fff;border:none;border-radius:11px;
+    padding:12px 16px;font-size:14px;font-family:var(--sans);cursor:pointer;
+  }
+  .btn:active{background:#75593d}
+  .close{
+    position:absolute;top:12px;right:12px;width:32px;height:32px;border:none;border-radius:50%;
+    background:#efe7d5;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;
+  }
+  .feed{margin:12px 0 0;font-size:14px;min-height:20px;color:var(--muted)}
+  .feed.ok{color:var(--ok)}
+  .feed.no{color:var(--no)}
+  .hint{margin:8px 0 0;font-size:13px;color:var(--muted);display:none}
+  .hint.on{display:block}
+  .note-review{
+    display:none;margin:0 0 14px;padding:8px 12px;border-radius:10px;
+    background:#f0e6cd;color:#7a6446;font-size:11.5px;letter-spacing:.04em;
+  }
+  .note-review.on{display:block}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <p class="kicker">календарь ожидания · МаТема</p>
+    <h1 id="title">До Нового года</h1>
+    <p class="sub">24 окошка · по одной задаче в день</p>
+    <div class="bar"><div class="fill" id="fill"></div></div>
+    <p class="count" id="count">решено 0 из 24</p>
+  </header>
+
+  <p class="note-review" id="reviewNote">режим проверки: все окошки открыты</p>
+
+  <main class="grid" id="grid"></main>
+
+  <footer>
+    <p>Окошко открывается в свой день — с 1 по 24 декабря. Ответ вводится числом, прогресс сохраняется на телефоне.</p>
+    <p>Если окошко не открывается, проверьте дату на телефоне. <button class="reset" id="reset">сбросить прогресс</button></p>
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetDay">
+  <button class="close" id="close" aria-label="Закрыть">×</button>
+  <p class="sheet-day" id="sheetDay">окошко 1</p>
+  <p class="task" id="task"></p>
+  <div class="row" id="row">
+    <input id="answer" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ответ числом">
+    <button class="btn" id="check">Проверить</button>
+  </div>
+  <p class="feed" id="feed"></p>
+  <p class="hint" id="hint"></p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TASKS = [
+    {d:1, t:"Куранты бьют шесть раз за пять секунд. Сколько секунд уйдёт на двенадцать ударов?", a:11, h:"Между шестью ударами пять пауз, между двенадцатью — одиннадцать."},
+    {d:2, t:"В гирлянде 60 лампочек, каждая третья — цветная. Сколько цветных лампочек?", a:20, h:"Раздели 60 на 3."},
+    {d:3, t:"Ёлку украсили тремя ярусами по 4 шара и звездой на макушке. Сколько всего украшений?", a:13, h:"Три яруса по четыре, плюс звезда."},
+    {d:4, t:"В одном килограмме 8 мандаринов. Сколько мандаринов в трёх килограммах?", a:24, h:"Восемь умножить на три."},
+    {d:5, t:"Коробка-куб с ребром 20 см. Сколько квадратных дециметров бумаги нужно на все шесть граней?", a:24, h:"20 см — это 2 дм, одна грань — 4 дм², граней шесть."},
+    {d:6, t:"Три подарка раздают трём детям, по одному. Сколькими способами это можно сделать?", a:6, h:"Первому — три варианта, второму — два, третьему — один."},
+    {d:7, t:"Сколько осей симметрии у правильной шестилучевой снежинки?", a:6, h:"Столько же, сколько лучей."},
+    {d:8, t:"На 4 порции оливье идёт 300 г картошки. Сколько граммов нужно на 10 порций?", a:750, h:"Сначала узнай, сколько на одну порцию."},
+    {d:9, t:"Двенадцать свечей горят по 30 минут каждая. Сколько часов наберётся, если жечь их по очереди?", a:6, h:"12 умножить на 30 минут, потом переведи в часы."},
+    {d:10, t:"Сани проехали 24 км за 3 часа. Сколько километров они проедут за 5 часов с той же скоростью?", a:40, h:"Сначала скорость: километров в час."},
+    {d:11, t:"На нитку нанизывают 3 красные и 2 синие бусины. Сколько разных ожерелий получится?", a:10, h:"Из пяти мест выбери два для синих бусин."},
+    {d:12, t:"Какой угол между часовой и минутной стрелками в 3:00? Ответ в градусах.", a:90, h:"Циферблат — 360 градусов, часов — 12."},
+    {d:13, t:"В зале 20 на 15 метров. На каждый квадратный метр сыплют 5 бумажек конфетти. Сколько бумажек нужно?", a:1500, h:"Сначала площадь зала в квадратных метрах."},
+    {d:14, t:"Двадцать подарков, в мешок влезает семь. Сколько мешков понадобится?", a:3, h:"Остаток тоже надо куда-то положить."},
+    {d:15, t:"Пятеро друзей обменялись открытками: каждый подарил каждому по одной. Сколько открыток всего?", a:20, h:"Каждый дарит четырём."},
+    {d:16, t:"Снеговик из трёх шаров: диаметры 60, 40 и 20 см. Во сколько раз объём нижнего шара больше верхнего?", a:27, h:"Объёмы относятся как кубы размеров."},
+    {d:17, t:"Четверо оленей, в упряжку ставят двоих, и порядок важен. Сколько вариантов упряжки?", a:12, h:"Первый — четыре варианта, второй — три."},
+    {d:18, t:"Из 500 г теста выходит 25 печений. Сколько печений выйдет из 700 г?", a:35, h:"Сколько граммов уходит на одно печенье?"},
+    {d:19, t:"Серпантин скручен в 6 витков по 50 см. Сколько это метров?", a:3, h:"Сначала получи сантиметры."},
+    {d:20, t:"Сколько пятниц в декабре 2026 года?", a:4, h:"1 декабря — вторник."},
+    {d:21, t:"За круглым столом восемь человек, и каждый пожал руку каждому. Сколько рукопожатий?", a:28, h:"8 умножить на 7 и разделить на 2."},
+    {d:22, t:"Фейерверк: 12 искр, каждые две соединены линией. Сколько линий?", a:66, h:"12 умножить на 11 и разделить на 2."},
+    {d:23, t:"Сколько раз цифра 2 встречается в датах декабря — от 1 до 31?", a:13, h:"Не забудь: в числе 22 двойка стоит дважды."},
+    {d:24, t:"Шар диаметром 10 см оборачивают плёнкой. Сколько квадратных сантиметров нужно? Считай π ≈ 3,14, ответ округли до целого.", a:314, tol:2, h:"Площадь поверхности шара — 4πR², радиус 5 см."}
+  ];
+
+  var KEY = "mateama_advent_2026";
+  var solved = load();
+  var attempts = {};
+  var current = null;
+  var review = false;
+  var taps = [], tapTimer = null;
+
+  var grid = document.getElementById("grid");
+  var sheet = document.getElementById("sheet");
+  var backdrop = document.getElementById("backdrop");
+  var elDay = document.getElementById("sheetDay");
+  var elTask = document.getElementById("task");
+  var elRow = document.getElementById("row");
+  var elInput = document.getElementById("answer");
+  var elFeed = document.getElementById("feed");
+  var elHint = document.getElementById("hint");
+  var elFill = document.getElementById("fill");
+  var elCount = document.getElementById("count");
+  var elNote = document.getElementById("reviewNote");
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(!raw) return {};
+      var arr = JSON.parse(raw);
+      var out = {};
+      if(Object.prototype.toString.call(arr) === "[object Array]"){
+        for(var i=0;i<arr.length;i++) out[arr[i]] = 1;
+      }
+      return out;
+    }catch(e){ return {}; }
+  }
+
+  function save(){
+    try{
+      var arr = [];
+      for(var k in solved){ if(solved.hasOwnProperty(k)) arr.push(Number(k)); }
+      localStorage.setItem(KEY, JSON.stringify(arr));
+    }catch(e){}
+  }
+
+  function todayKey(){
+    var n = new Date();
+    return n.getFullYear() * 10000 + (n.getMonth()+1) * 100 + n.getDate();
+  }
+
+  function dayKey(d){ return 2026 * 10000 + 12 * 100 + d; }
+
+  function isOpen(d){
+    return review || todayKey() >= dayKey(d);
+  }
+
+  function shortMonth(d){ return d + " декабря"; }
+
+  function render(){
+    grid.innerHTML = "";
+    var done = 0;
+    for(var i=0;i<TASKS.length;i++){
+      var task = TASKS[i];
+      var d = task.d;
+      var open = isOpen(d);
+      var ok = !!solved[d];
+      if(ok) done++;
+
+      var b = document.createElement("button");
+      b.className = "cell" + (ok ? " solved" : (open ? "" : " locked"));
+      b.type = "button";
+      b.setAttribute("data-day", String(d));
+
+      var num = document.createElement("span");
+      num.textContent = String(d);
+      var mark = document.createElement("span");
+      mark.className = "mark";
+      mark.textContent = ok ? "решено" : (open ? "открыть" : "закрыто");
+      b.appendChild(num);
+      b.appendChild(mark);
+
+      b.addEventListener("click", function(ev){
+        var day = Number(ev.currentTarget.getAttribute("data-day"));
+        openSheet(day);
+      });
+
+      grid.appendChild(b);
+    }
+
+    elFill.style.width = Math.round(done / TASKS.length * 100) + "%";
+    elCount.textContent = done === 24
+      ? "все 24 окошка решены — с Новым годом"
+      : "решено " + done + " из 24";
+  }
+
+  function findTask(d){
+    for(var i=0;i<TASKS.length;i++){ if(TASKS[i].d === d) return TASKS[i]; }
+    return null;
+  }
+
+  function openSheet(d){
+    var task = findTask(d);
+    if(!task) return;
+    current = task;
+    elFeed.textContent = "";
+    elFeed.className = "feed";
+    elHint.className = "hint";
+    elHint.textContent = "";
+    elInput.value = "";
+
+    var open = isOpen(d);
+    var ok = !!solved[d];
+
+    elDay.textContent = "окошко " + d + " · " + shortMonth(d);
+
+    if(!open){
+      elTask.textContent = "Окошко откроется " + shortMonth(d) + ".";
+      elRow.style.display = "none";
+      elFeed.textContent = "Загляните в этот день — задача будет здесь.";
+    }else if(ok){
+      elTask.textContent = task.t;
+      elRow.style.display = "none";
+      elFeed.className = "feed ok";
+      elFeed.textContent = "Уже решено. Ответ: " + task.a + ".";
+    }else{
+      elTask.textContent = task.t;
+      elRow.style.display = "flex";
+      setTimeout(function(){ elInput.focus(); }, 260);
+    }
+
+    sheet.classList.add("on");
+    backdrop.classList.add("on");
+  }
+
+  function closeSheet(){
+    sheet.classList.remove("on");
+    backdrop.classList.remove("on");
+    current = null;
+  }
+
+  function parseNumber(str){
+    if(!str) return null;
+    var s = String(str).replace(/\s+/g, "").replace(",", ".").replace(/[^\d.\-]/g, "");
+    if(!s || s === "." || s === "-") return null;
+    var v = parseFloat(s);
+    return isFinite(v) ? v : null;
+  }
+
+  function check(){
+    if(!current) return;
+    var task = current;
+    var v = parseNumber(elInput.value);
+    if(v === null){
+      elFeed.className = "feed no";
+      elFeed.textContent = "Нужен ответ числом.";
+      return;
+    }
+    var tol = task.tol || 0;
+    if(Math.abs(v - task.a) <= tol){
+      solved[task.d] = 1;
+      save();
+      render();
+      elFeed.className = "feed ok";
+      elFeed.textContent = "Верно: " + task.a + ".";
+      elHint.className = "hint";
+      elRow.style.display = "none";
+      setTimeout(closeSheet, 900);
+    }else{
+      attempts[task.d] = (attempts[task.d] || 0) + 1;
+      elFeed.className = "feed no";
+      elFeed.textContent = "Пока не то. Попробуйте ещё.";
+      if(attempts[task.d] >= 2){
+        elHint.textContent = "Подсказка: " + task.h;
+        elHint.className = "hint on";
+      }
+      elInput.select();
+    }
+  }
+
+  document.getElementById("check").addEventListener("click", check);
+  elInput.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ e.preventDefault(); check(); }
+  });
+  document.getElementById("close").addEventListener("click", closeSheet);
+  backdrop.addEventListener("click", closeSheet);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape") closeSheet();
+  });
+
+  document.getElementById("reset").addEventListener("click", function(){
+    if(!window.confirm("Сбросить все ответы?")) return;
+    solved = {};
+    attempts = {};
+    save();
+    render();
+  });
+
+  document.getElementById("title").addEventListener("click", function(){
+    var now = Date.now();
+    taps.push(now);
+    taps = taps.filter(function(t){ return now - t < 2500; });
+    if(taps.length >= 5){
+      taps = [];
+      review = !review;
+      elNote.className = "note-review" + (review ? " on" : "");
+      render();
+    }
+  });
+
+  review = false;
+  render();
+})();
+</script>
+</body>
+</html>
