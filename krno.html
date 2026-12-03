@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12173f">
+<title>Крестики-нолики · МаТема</title>
+<style>
+  :root{
+    --night:#0d1233; --night2:#1b2a6e; --deep:#0a0f2a;
+    --gold:#ffd166; --gold2:#ffb03a;
+    --ice:#7ce3ff; --ice2:#3fb6e8;
+    --red:#ff5d6c; --pine:#35d08a; --snow:#f4f8ff;
+    --glass:rgba(255,255,255,.07);
+    --glass-line:rgba(255,255,255,.22);
+    --sans:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;color:var(--snow);font-family:var(--sans);
+    background:
+      radial-gradient(120% 70% at 50% -10%, #2a3fa0 0%, #1b2a6e 38%, #0d1233 72%, #080c22 100%);
+    min-height:100%;overflow-x:hidden;
+  }
+  .sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .snowflake{position:absolute;top:-12px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:.75;
+    animation-name:fall;animation-timing-function:linear;animation-iteration-count:infinite}
+  @keyframes fall{
+    0%{transform:translate3d(0,-10px,0) scale(1);opacity:0}
+    10%{opacity:.85}
+    100%{transform:translate3d(14px,105vh,0) scale(.6);opacity:0}
+  }
+  .app{position:relative;z-index:1;max-width:430px;margin:0 auto;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+
+  .garland{display:flex;justify-content:space-between;align-items:flex-start;height:26px;margin:2px 2px 6px}
+  .bulb{width:9px;height:9px;border-radius:50%;position:relative;animation:glow 2.6s ease-in-out infinite}
+  .bulb::after{content:"";position:absolute;inset:-6px;border-radius:50%;background:inherit;filter:blur(6px);opacity:.55}
+  @keyframes glow{0%,100%{opacity:.55;transform:scale(.9)}50%{opacity:1;transform:scale(1.12)}}
+
+  h1{margin:2px 0 4px;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.01em;
+     background:linear-gradient(92deg,#fff 0%,#ffe9a8 45%,#ffd166 100%);
+     -webkit-background-clip:text;background-clip:text;color:transparent;text-align:center}
+  .sub{margin:0 0 12px;text-align:center;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#a9b6e6}
+
+  .board{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 10px}
+  .cell{
+    position:relative;aspect-ratio:1/1;border-radius:18px;border:1px solid var(--glass-line);
+    background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.03));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 6px 18px rgba(0,0,0,.28);
+    display:flex;align-items:center;justify-content:center;font-size:44px;line-height:1;
+    font-weight:700;cursor:pointer;padding:0;color:transparent;transition:transform .12s ease,box-shadow .2s ease,background .2s ease;
+  }
+  .cell:active{transform:scale(.96)}
+  .cell.x{color:var(--gold);text-shadow:0 0 14px rgba(255,209,102,.85),0 0 30px rgba(255,176,58,.45)}
+  .cell.o{color:var(--ice);text-shadow:0 0 14px rgba(124,227,255,.85),0 0 30px rgba(63,182,232,.45)}
+  .cell.x,.cell.o{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05))}
+  .cell.win{animation:winpulse 1s ease-in-out infinite;border-color:rgba(255,209,102,.9)}
+  @keyframes winpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,209,102,.0),0 0 18px rgba(255,209,102,.5)}
+    50%{box-shadow:0 0 0 4px rgba(255,209,102,.18),0 0 28px rgba(255,209,102,.85)}}
+  .cell.hint{animation:hintpulse 1s ease-in-out 3;border-color:rgba(53,208,138,.9)}
+  @keyframes hintpulse{0%,100%{box-shadow:0 0 0 0 rgba(53,208,138,0)}50%{box-shadow:0 0 0 4px rgba(53,208,138,.35)}}
+
+  .status{min-height:24px;text-align:center;font-size:15px;letter-spacing:.02em;margin:2px 0 10px;color:#dbe4ff}
+  .status.win{color:#ffe08a}
+  .status.lose{color:#ff9aa5}
+  .status.draw{color:#9ff0c4}
+
+  .score{display:flex;justify-content:center;gap:6px;margin-bottom:12px}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+        padding:6px 12px;font-size:12px;color:#cfd9ff;letter-spacing:.03em}
+  .pill b{color:#fff;font-weight:700}
+
+  .row{display:flex;gap:8px;margin-bottom:10px}
+  button{font-family:var(--sans)}
+  .btn{
+    flex:1;border:none;border-radius:14px;padding:13px 10px;font-size:14px;font-weight:700;letter-spacing:.02em;
+    color:#25180a;background:linear-gradient(180deg,#ffe08a,#ffc247);
+    box-shadow:0 8px 18px rgba(255,193,71,.28),inset 0 1px 0 rgba(255,255,255,.6);cursor:pointer;
+  }
+  .btn:active{transform:translateY(1px);box-shadow:0 4px 12px rgba(255,193,71,.25)}
+  .btn.ghost{background:rgba(255,255,255,.09);color:#e6ecff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+
+  .modes{display:flex;gap:8px;margin-bottom:12px}
+  .mode{flex:1;border:none;border-radius:12px;padding:10px 8px;font-size:12.5px;color:#b9c5f2;
+        background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);cursor:pointer}
+  .mode.on{color:#0f1430;background:linear-gradient(180deg,#9ff0c4,#35d08a);font-weight:700;
+           box-shadow:0 6px 16px rgba(53,208,138,.3)}
+
+  .note{margin:0;font-size:12px;line-height:1.5;color:#93a1d4;text-align:center}
+  .note b{color:#cfd9ff}
+  .badge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;font-size:11px;
+         background:rgba(255,93,108,.16);color:#ffb3ba;box-shadow:inset 0 0 0 1px rgba(255,93,108,.35)}
+
+  @media (max-height:700px){
+    h1{font-size:23px}
+    .cell{font-size:38px}
+    .board{gap:8px;margin:8px 0}
+    .status{font-size:14px;margin-bottom:8px}
+  }
+</style>
+</head>
+<body>
+<div class="sky" id="sky"></div>
+
+<main class="app">
+  <div class="garland" id="garland"></div>
+
+  <h1>Крестики-нолики</h1>
+  <p class="sub">против машины, которая не ошибается</p>
+
+  <div class="board" id="board" role="grid" aria-label="Игровое поле"></div>
+
+  <p class="status" id="status">Ваш ход — выберите клетку</p>
+
+  <div class="score">
+    <span class="pill">партий <b id="sGames">0</b></span>
+    <span class="pill">ничьих <b id="sDraws">0</b></span>
+    <span class="pill">побед <b id="sWins">0</b></span>
+  </div>
+
+  <div class="row">
+    <button class="btn" id="again">Заново</button>
+    <button class="btn ghost" id="hintBtn">Подсказка</button>
+  </div>
+
+  <div class="modes">
+    <button class="mode on" id="mHard">Точная игра</button>
+    <button class="mode" id="mSoft">С поддавками</button>
+  </div>
+
+  <p class="note"><span id="noteText">В точной игре победителя не бывает: <b>255 168 партий</b> просчитаны, и все заканчиваются ничьей, если оба не ошибаются. Ошибётся один — выиграет другой.</span><br><span class="badge" id="badge">побед здесь не будет</span></p>
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  var LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var HUMAN = "x", AI = "o";
+
+  var board = ["","","","","","","","",""];
+  var busy = false;
+  var over = false;
+  var soft = false;
+  var stats = loadStats();
+
+  var elBoard = document.getElementById("board");
+  var elStatus = document.getElementById("status");
+  var elGames = document.getElementById("sGames");
+  var elDraws = document.getElementById("sDraws");
+  var elWins = document.getElementById("sWins");
+  var elBadge = document.getElementById("badge");
+  var cells = [];
+
+  /* ---------- оформление: снег и гирлянда ---------- */
+  (function snow(){
+    var sky = document.getElementById("sky");
+    var n = 26;
+    for(var i=0;i<n;i++){
+      var s = document.createElement("span");
+      s.className = "snowflake";
+      s.style.left = (Math.random()*100).toFixed(1) + "%";
+      s.style.width = s.style.height = (2 + Math.random()*3).toFixed(1) + "px";
+      s.style.animationDuration = (7 + Math.random()*9).toFixed(1) + "s";
+      s.style.animationDelay = (-Math.random()*12).toFixed(1) + "s";
+      s.style.opacity = (0.35 + Math.random()*0.5).toFixed(2);
+      sky.appendChild(s);
+    }
+  })();
+
+  (function garland(){
+    var g = document.getElementById("garland");
+    var colors = ["#ffd166","#ff5d6c","#7ce3ff","#35d08a"];
+    for(var i=0;i<14;i++){
+      var b = document.createElement("span");
+      b.className = "bulb";
+      b.style.background = colors[i % colors.length];
+      b.style.animationDelay = (i*0.14).toFixed(2) + "s";
+      g.appendChild(b);
+    }
+  })();
+
+  /* ---------- счёт ---------- */
+  function loadStats(){
+    try{
+      var raw = localStorage.getItem("mateama_ttt_2026");
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && typeof o.games === "number") return o;
+      }
+    }catch(e){}
+    return {games:0, draws:0, wins:0};
+  }
+  function saveStats(){
+    try{ localStorage.setItem("mateama_ttt_2026", JSON.stringify(stats)); }catch(e){}
+  }
+  function paintStats(){
+    elGames.textContent = stats.games;
+    elDraws.textContent = stats.draws;
+    elWins.textContent = stats.wins;
+    elBadge.textContent = stats.wins === 0 ? "побед здесь не будет" : "побед: " + stats.wins + " — значит, был поддавок";
+  }
+
+  /* ---------- логика ---------- */
+  function winnerOf(b){
+    for(var i=0;i<LINES.length;i++){
+      var L = LINES[i];
+      if(b[L[0]] && b[L[0]] === b[L[1]] && b[L[1]] === b[L[2]]) return {who:b[L[0]], line:L};
+    }
+    return null;
+  }
+  function isFull(b){
+    for(var i=0;i<9;i++) if(!b[i]) return false;
+    return true;
+  }
+
+  var memo = {};
+  function minimax(b, turn, depth){
+    var w = winnerOf(b);
+    if(w) return w.who === AI ? 10 - depth : depth - 10;
+    if(isFull(b)) return 0;
+
+    var key = b.map(function(c){ return c || "-"; }).join("") + turn + depth;
+    if(memo[key] !== undefined) return memo[key];
+
+    var best = turn === AI ? -Infinity : Infinity;
+    for(var i=0;i<9;i++){
+      if(b[i]) continue;
+      b[i] = turn;
+      var v = minimax(b, turn === AI ? HUMAN : AI, depth + 1);
+      b[i] = "";
+      if(turn === AI){ if(v > best) best = v; }
+      else { if(v < best) best = v; }
+    }
+    memo[key] = best;
+    return best;
+  }
+
+  function bestMoves(b, turn){
+    var best = turn === AI ? -Infinity : Infinity;
+    var moves = [];
+    for(var i=0;i<9;i++){
+      if(b[i]) continue;
+      b[i] = turn;
+      var v = minimax(b, turn === AI ? HUMAN : AI, 1);
+      b[i] = "";
+      if(turn === AI ? v > best : v < best){ best = v; moves = [i]; }
+      else if(v === best){ moves.push(i); }
+    }
+    return {score:best, moves:moves};
+  }
+
+  function emptyCells(b){
+    var out = [];
+    for(var i=0;i<9;i++) if(!b[i]) out.push(i);
+    return out;
+  }
+
+  function aiMove(){
+    var res = bestMoves(board, AI);
+    if(soft && Math.random() < 0.42){
+      var free = emptyCells(board);
+      if(free.length) return free[Math.floor(Math.random()*free.length)];
+    }
+    var pick = res.moves[Math.floor(Math.random()*res.moves.length)];
+    return pick;
+  }
+
+  /* ---------- отрисовка ---------- */
+  function buildBoard(){
+    elBoard.innerHTML = "";
+    cells = [];
+    for(var i=0;i<9;i++){
+      var b = document.createElement("button");
+      b.className = "cell";
+      b.type = "button";
+      b.setAttribute("data-i", String(i));
+      b.setAttribute("aria-label", "клетка " + (i+1));
+      b.addEventListener("click", onCell);
+      elBoard.appendChild(b);
+      cells.push(b);
+    }
+  }
+
+  function paint(){
+    for(var i=0;i<9;i++){
+      var c = cells[i];
+      c.className = "cell" + (board[i] ? " " + board[i] : "");
+      c.textContent = board[i] === HUMAN ? "✕" : (board[i] === AI ? "◯" : "");
+    }
+    var w = winnerOf(board);
+    if(w){
+      for(var k=0;k<w.line.length;k++) cells[w.line[k]].classList.add("win");
+    }
+  }
+
+  function setStatus(text, kind){
+    elStatus.textContent = text;
+    elStatus.className = "status" + (kind ? " " + kind : "");
+  }
+
+  function onCell(e){
+    if(busy || over) return;
+    var i = Number(e.currentTarget.getAttribute("data-i"));
+    if(board[i]) return;
+    board[i] = HUMAN;
+    paint();
+    var w = winnerOf(board);
+    if(w){ finish("win"); return; }
+    if(isFull(board)){ finish("draw"); return; }
+    busy = true;
+    setStatus("Компьютер думает…");
+    setTimeout(function(){
+      try{
+        var m = aiMove();
+        if(typeof m === "number" && !board[m]) board[m] = AI;
+        paint();
+        var w2 = winnerOf(board);
+        if(w2){ finish("lose"); return; }
+        if(isFull(board)){ finish("draw"); return; }
+        setStatus("Ваш ход");
+      }finally{
+        busy = false;
+      }
+    }, 320);
+  }
+
+  function finish(result){
+    over = true;
+    stats.games++;
+    if(result === "draw") stats.draws++;
+    if(result === "win") stats.wins++;
+    saveStats();
+    paintStats();
+    if(result === "draw"){
+      setStatus("Ничья. Как и должно быть при точной игре.", "draw");
+    }else if(result === "win"){
+      setStatus("Вы выиграли. Значит, компьютер поддался.", "win");
+    }else{
+      setStatus("Вы проиграли — где-то зевнули вилку.", "lose");
+    }
+  }
+
+  function reset(){
+    board = ["","","","","","","","",""];
+    over = false; busy = false;
+    buildBoard();
+    paint();
+    setStatus("Ваш ход — выберите клетку");
+  }
+
+  /* ---------- кнопки ---------- */
+  document.getElementById("again").addEventListener("click", reset);
+
+  document.getElementById("hintBtn").addEventListener("click", function(){
+    if(over || busy) return;
+    var res = bestMoves(board, HUMAN);
+    if(!res.moves.length) return;
+    var m = res.moves[0];
+    cells[m].classList.add("hint");
+    setTimeout(function(){ if(cells[m]) cells[m].classList.remove("hint"); }, 3200);
+    setStatus("Подсказка: лучший ход подсвечен");
+  });
+
+  document.getElementById("mHard").addEventListener("click", function(){
+    soft = false;
+    document.getElementById("mHard").classList.add("on");
+    document.getElementById("mSoft").classList.remove("on");
+    document.getElementById("noteText").innerHTML = 'В точной игре победителя не бывает: <b>255 168 партий</b> просчитаны, и все заканчиваются ничьей, если оба не ошибаются. Ошибётся один — выиграет другой.';
+    reset();
+  });
+
+  document.getElementById("mSoft").addEventListener("click", function(){
+    soft = true;
+    document.getElementById("mSoft").classList.add("on");
+    document.getElementById("mHard").classList.remove("on");
+    document.getElementById("noteText").innerHTML = 'Тот же компьютер, но иногда он выбирает случайный ход. Ловите момент и ставьте <b>вилку</b>: две угрозы сразу, закрыть можно только одну.';
+    reset();
+  });
+
+  buildBoard();
+  paint();
+  paintStats();
+})();
+</script>
+</body>
+</html>
