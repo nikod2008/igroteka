@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Дорога к ёлочке · интерактив «МаТема»</title>
+<style>
+  :root{
+    --night:#0b1736;
+    --night-2:#122250;
+    --cell:#1b2c5e;
+    --cell-hi:#27407e;
+    --snow:#f4f9ff;
+    --gold:#f2c14e;
+    --red:#e0503c;
+    --green:#3fae6a;
+    --ice:#8fd3ff;
+    --cs:min(38px, calc((100vw - 82px) / 9));
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    min-height:100vh;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #1d3a7a 0%, rgba(29,58,122,0) 60%),
+      radial-gradient(90% 50% at 10% 110%, #16305f 0%, rgba(22,48,95,0) 55%),
+      var(--night);
+    color:var(--snow);
+    font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    font-size:15px;line-height:1.45;
+    display:flex;justify-content:center;
+    padding:14px 12px 22px;
+    overflow-x:hidden;
+  }
+  .app{width:100%;max-width:410px;display:flex;flex-direction:column;gap:10px}
+  header{text-align:center}
+  .rubric{
+    display:inline-block;margin:0 0 6px;padding:3px 10px;border-radius:999px;
+    background:rgba(242,193,78,.14);border:1px solid rgba(242,193,78,.45);
+    color:var(--gold);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  }
+  h1{
+    margin:0 0 4px;font-size:26px;line-height:1.15;letter-spacing:.01em;
+    background:linear-gradient(180deg,#fff 0%,#cfe4ff 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .sub{margin:0;color:#a8bce4;font-size:13px}
+  .hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{
+    background:linear-gradient(180deg,rgba(39,64,126,.9),rgba(27,44,94,.9));
+    border:1px solid rgba(143,211,255,.22);border-radius:12px;padding:7px 6px;text-align:center;
+  }
+  .stat .k{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#9db3dc}
+  .stat .v{display:block;font-size:19px;font-weight:700;color:#fff}
+  .board{
+    display:grid;grid-template-columns:repeat(9,var(--cs));gap:4px;justify-content:center;
+    padding:10px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(18,34,80,.95),rgba(11,23,54,.95));
+    border:1px solid rgba(143,211,255,.18);
+    box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .cell{
+    width:var(--cs);height:var(--cs);border-radius:9px;border:0;padding:0;position:relative;
+    background:linear-gradient(180deg,var(--cell-hi),var(--cell));
+    color:#fff;font:inherit;font-weight:700;font-size:16px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 2px 0 rgba(0,0,0,.25);
+    transition:transform .12s ease, background .2s ease;
+    cursor:pointer;
+  }
+  .cell.hero[data-count]::after,
+  .cell.tree[data-count]::after{
+    content:attr(data-count);position:absolute;top:0;right:4px;
+    font-size:10px;font-weight:800;color:#ffd479;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  }
+  .cell:active{transform:scale(.94)}
+  .cell.open{
+    background:linear-gradient(180deg,#23386f,#1a2a54);
+    box-shadow:inset 0 0 0 1px rgba(143,211,255,.18);
+    cursor:default;
+  }
+  .cell.n1{color:var(--gold)}
+  .cell.n2{color:var(--green)}
+  .cell.n3{color:#ff9f6e}
+  .cell.n4{color:var(--red)}
+  .cell.zero{color:#6f86b8}
+  .cell.hero{background:linear-gradient(180deg,#8a2331,#5d1520);font-size:20px}
+  .cell.goal{font-size:19px;box-shadow:inset 0 0 0 1px rgba(63,174,106,.55), 0 2px 0 rgba(0,0,0,.25)}
+  .cell.tree{background:linear-gradient(180deg,#1f6b45,#14452d);font-size:20px}
+  .cell.mine{background:linear-gradient(180deg,#7a1f1f,#4d1010);font-size:20px}
+  .cell.hint{animation:pulse 1s ease-in-out 3;outline:2px solid var(--gold);outline-offset:-2px}
+  .cell.shake{animation:shake .3s ease}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(242,193,78,.0)}50%{box-shadow:0 0 0 4px rgba(242,193,78,.5)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{
+    font:inherit;font-weight:700;border-radius:12px;border:0;padding:12px 10px;
+    background:linear-gradient(180deg,#f6d274,#e0a83a);color:#2a1c00;
+    box-shadow:0 4px 0 #9c7220, 0 10px 22px rgba(0,0,0,.28);
+    cursor:pointer;
+  }
+  button:active{transform:translateY(2px);box-shadow:0 2px 0 #9c7220}
+  button.ghost{
+    background:linear-gradient(180deg,#2a3f77,#1d2c55);color:#dfe9ff;
+    box-shadow:0 4px 0 #101c3a, 0 10px 22px rgba(0,0,0,.25);
+  }
+  button:disabled{opacity:.45;box-shadow:none}
+  .note{margin:0;min-height:36px;text-align:center;color:#a8bce4;font-size:12.5px}
+  .overlay{
+    position:fixed;inset:0;background:rgba(6,12,28,.82);backdrop-filter:blur(3px);
+    display:flex;align-items:center;justify-content:center;padding:20px;z-index:20;
+  }
+  .overlay[hidden]{display:none}
+  .card{
+    width:100%;max-width:330px;text-align:center;border-radius:20px;padding:22px 18px;
+    background:linear-gradient(180deg,#1b2f66,#101c3d);
+    border:1px solid rgba(143,211,255,.25);box-shadow:0 20px 50px rgba(0,0,0,.5);
+    animation:pop .22s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+  .big{font-size:46px;line-height:1}
+  .card h2{margin:8px 0 6px;font-size:21px}
+  .card p{margin:0 0 16px;color:#b9cbee;font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="rubric">🟠 Игротека · интерактив</div>
+    <h1>Дорога к ёлочке</h1>
+    <p class="sub">Число в клетке говорит, сколько мин вокруг. Дойди до ёлки и не подорвись.</p>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><span class="k">Шаги</span><span class="v" id="steps">0</span></div>
+    <div class="stat"><span class="k">Мины</span><span class="v" id="mines">8</span></div>
+    <div class="stat"><span class="k">Подсказки</span><span class="v" id="hints">3</span></div>
+  </div>
+
+  <div class="board" id="board" role="grid" aria-label="Минное поле"></div>
+
+  <div class="actions">
+    <button id="hintBtn">Подсказка</button>
+    <button id="resetBtn" class="ghost">Заново</button>
+  </div>
+
+  <p class="note" id="note">Нажмите на клетку рядом с Дедом Морозом.</p>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="card">
+    <div class="big" id="ovIcon">🎉</div>
+    <h2 id="ovTitle">Дошёл</h2>
+    <p id="ovText"></p>
+    <button id="ovBtn">Ещё раз</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var ROWS = 8, COLS = 9;
+  var MINES = [[0,2],[1,7],[2,0],[2,4],[3,5],[4,2],[5,5],[6,1]];
+  var START = [7, 0], TREE = [0, 8];
+  var KEY = "mateama_minefield_2026";
+
+  var mineSet = {};
+  MINES.forEach(function (m) { mineSet[m[0] + "," + m[1]] = true; });
+
+  var board, cells = [], revealed = {}, pos, steps, hints, over, timerStart, hintTimer = null;
+  var elSteps = document.getElementById("steps");
+  var elMines = document.getElementById("mines");
+  var elHints = document.getElementById("hints");
+  var elNote = document.getElementById("note");
+  var overlay = document.getElementById("overlay");
+  var ovIcon = document.getElementById("ovIcon");
+  var ovTitle = document.getElementById("ovTitle");
+  var ovText = document.getElementById("ovText");
+
+  function key(r, c) { return r + "," + c; }
+  function isMine(r, c) { return !!mineSet[key(r, c)]; }
+
+  function neighbours(r, c) {
+    var out = [];
+    for (var dr = -1; dr <= 1; dr++) {
+      for (var dc = -1; dc <= 1; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        var rr = r + dr, cc = c + dc;
+        if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) out.push([rr, cc]);
+      }
+    }
+    return out;
+  }
+
+  function count(r, c) {
+    return neighbours(r, c).filter(function (n) { return isMine(n[0], n[1]); }).length;
+  }
+
+  function buildBoard() {
+    board = document.getElementById("board");
+    board.innerHTML = "";
+    cells = [];
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var b = document.createElement("button");
+        b.className = "cell";
+        b.type = "button";
+        b.dataset.r = r;
+        b.dataset.c = c;
+        if (r === TREE[0] && c === TREE[1]) {
+          b.classList.add("goal");
+          b.textContent = "🎄";
+        }
+        b.setAttribute("aria-label", "клетка " + (r + 1) + " " + (c + 1));
+        b.addEventListener("click", onCell);
+        board.appendChild(b);
+        cells.push(b);
+      }
+    }
+  }
+
+  function cellAt(r, c) { return cells[r * COLS + c]; }
+
+  function paint(r, c) {
+    var el = cellAt(r, c);
+    var k = key(r, c);
+    el.className = "cell";
+    el.dataset.count = "";
+    if (!revealed[k]) {
+      if (r === TREE[0] && c === TREE[1]) {
+        el.classList.add("goal");
+        el.textContent = "🎄";
+      } else {
+        el.textContent = "";
+      }
+      return;
+    }
+    el.classList.add("open");
+    var n = count(r, c);
+    if (n) el.dataset.count = String(n);
+    if (r === TREE[0] && c === TREE[1]) {
+      el.classList.add("tree");
+      el.textContent = "🎄";
+      return;
+    }
+    el.textContent = n ? String(n) : "";
+    if (!n) el.classList.add("zero");
+    else el.classList.add("n" + Math.min(n, 4));
+  }
+
+  function paintHero() {
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) paint(r, c);
+    }
+    if (over) return;
+    var el = cellAt(pos[0], pos[1]);
+    el.classList.add("hero");
+    if (!(pos[0] === TREE[0] && pos[1] === TREE[1])) el.textContent = "🎅";
+  }
+
+  function reveal(r, c) {
+    var k = key(r, c);
+    if (revealed[k]) return;
+    revealed[k] = true;
+    paint(r, c);
+    if (!count(r, c)) {
+      neighbours(r, c).forEach(function (n) {
+        var nk = key(n[0], n[1]);
+        if (!revealed[nk] && !isMine(n[0], n[1])) reveal(n[0], n[1]);
+      });
+    }
+  }
+
+  function adjacent(a, b) {
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])) === 1;
+  }
+
+  function onCell(e) {
+    if (over) return;
+    var r = +e.currentTarget.dataset.r;
+    var c = +e.currentTarget.dataset.c;
+    step(r, c, e.currentTarget);
+  }
+
+  function step(r, c, el) {
+    if (over) return;
+    if (r === pos[0] && c === pos[1]) { note("Вы уже здесь."); return; }
+    if (!adjacent(pos, [r, c])) {
+      note("Далеко. Идти можно только в соседнюю клетку.");
+      if (el) { el.classList.add("shake"); setTimeout(function () { el.classList.remove("shake"); }, 320); }
+      return;
+    }
+    if (isMine(r, c)) {
+      revealed[key(r, c)] = true;
+      var cell = cellAt(r, c);
+      cell.className = "cell open mine";
+      cell.textContent = "💥";
+      boom();
+      return;
+    }
+    if (!revealed[key(r, c)]) reveal(r, c);
+    pos = [r, c];
+    steps += 1;
+    elSteps.textContent = steps;
+    paintHero();
+    if (r === TREE[0] && c === TREE[1]) { win(); return; }
+    var n = count(r, c);
+    note(n ? ("Рядом мин " + n + ". Дальше только туда, где спокойно.") : "Вокруг пусто, поле открылось само.");
+  }
+
+  function note(text) { elNote.textContent = text; }
+
+  function save(result) {
+    try {
+      var store = JSON.parse(localStorage.getItem(KEY) || "{}");
+      store.best = Math.min(store.best || 999, result);
+      store.plays = (store.plays || 0) + 1;
+      localStorage.setItem(KEY, JSON.stringify(store));
+      return store.best;
+    } catch (err) { return result; }
+  }
+
+  function win() {
+    over = true;
+    var best = save(steps);
+    ovIcon.textContent = "🎉";
+    ovTitle.textContent = "Дошёл до ёлочки";
+    ovText.textContent = "Шагов " + steps + ". Лучший результат " + best + ". Подсказок осталось " + hints + ".";
+    overlay.hidden = false;
+    note("Ёлка наряжена, подарки развезены.");
+  }
+
+  function boom() {
+    over = true;
+    ovIcon.textContent = "💥";
+    ovTitle.textContent = "Мина";
+    ovText.textContent = "Дед Мороз цел, а вот сани придётся чинить. Пройдено шагов " + steps + ".";
+    overlay.hidden = false;
+    note("Взрыв. Попробуйте другой путь.");
+  }
+
+  function useHint() {
+    if (over) return;
+    if (!hints) { note("Подсказки кончились."); return; }
+    var options = neighbours(pos[0], pos[1]).filter(function (n) {
+      return !isMine(n[0], n[1]) && !(n[0] === pos[0] && n[1] === pos[1]);
+    });
+    if (!options.length) { note("Рядом нет безопасных клеток."); return; }
+    options.sort(function (a, b) { return count(a[0], a[1]) - count(b[0], b[1]); });
+    var target = cellAt(options[0][0], options[0][1]);
+    hints -= 1;
+    elHints.textContent = hints;
+    target.classList.add("hint");
+    if (hintTimer) clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () { target.classList.remove("hint"); }, 3000);
+    note("Золотая клетка рядом безопасна.");
+  }
+
+  function reset() {
+    revealed = {};
+    pos = START.slice();
+    steps = 0;
+    hints = 3;
+    over = false;
+    elSteps.textContent = "0";
+    elHints.textContent = "3";
+    elMines.textContent = String(MINES.length);
+    overlay.hidden = true;
+    buildBoard();
+    reveal(START[0], START[1]);
+    paintHero();
+    note("Нажмите на клетку рядом с Дедом Морозом.");
+  }
+
+  document.getElementById("hintBtn").addEventListener("click", useHint);
+  document.getElementById("resetBtn").addEventListener("click", reset);
+  document.getElementById("ovBtn").addEventListener("click", reset);
+
+  reset();
+
+  // для проверки из консоли
+  window.__game = {
+    state: function () {
+      return { pos: pos, steps: steps, hints: hints, over: over, revealed: Object.keys(revealed).length };
+    },
+    step: function (r, c) { step(r, c, cellAt(r, c)); },
+    hint: useHint,
+    reset: reset,
+    mines: MINES
+  };
+})();
+</script>
+</body>
+</html>
