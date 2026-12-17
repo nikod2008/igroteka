@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfe9fb">
+<title>МаТема · Сокобан: склад Деда Мороза</title>
+<style>
+  :root{
+    --bg:#dff1fd; --paper:#ffffff; --ink:#243240; --soft:#41586b; --muted:#6b8296;
+    --line:#c9e2f3; --accent:#c0392b; --rub:#c1743a; --ok:#1f7a4f; --err:#b3261e;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;color:var(--ink);
+    font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+    touch-action:manipulation;
+    display:flex;justify-content:center;align-items:flex-start;
+    min-height:100dvh;overflow-y:auto;overflow-x:hidden;
+    background:linear-gradient(180deg,#8fcdf3 0%,#c2e7fb 40%,#eef9ff 100%) fixed;
+    padding:calc(10px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .app{
+    position:relative;z-index:2;width:100%;max-width:410px;display:flex;flex-direction:column;gap:8px;align-items:center;
+    padding:10px 12px 14px;border-radius:22px;
+    background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.52));
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 12px 30px rgba(70,130,180,.18);
+  }
+  header{text-align:center;width:100%}
+  .kicker{margin:0 0 1px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#2f7a58;font-weight:600}
+  .garland{margin:0 -2px 0;width:calc(100% + 4px);line-height:0}
+  .garland svg{display:block;width:100%;height:auto;overflow:visible}
+  .bulb{animation:bulb 2.1s ease-in-out infinite}
+  @keyframes bulb{0%,100%{opacity:.55}50%{opacity:1}}
+  h1{margin:0 0 3px;font-family:Georgia,serif;font-weight:400;font-size:clamp(22px,6vw,26px);line-height:1.15;color:#b3302a;text-shadow:0 1px 0 #fff}
+  .sub{margin:0;font-size:12px;line-height:1.35;color:var(--soft)}
+
+  .levels{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+  .lvbtn{font:inherit;font-size:13px;font-weight:600;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:linear-gradient(#fff,#eef8ff);color:#5b7286;cursor:pointer;box-shadow:0 2px 0 var(--line)}
+  .lvbtn:active{transform:translateY(1px);box-shadow:none}
+  .lvbtn.active{background:linear-gradient(#ef6a54,#d0453a);border-color:#c23a30;color:#fff;box-shadow:0 2px 0 #a92e26}
+  .lvbtn.done:not(.active){color:var(--ok);border-color:#b9e0c8;background:linear-gradient(#fff,#eaf8f0);box-shadow:0 2px 0 #b9e0c8}
+
+  .status{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px 8px;min-height:24px;font-size:12px;color:var(--soft);width:100%}
+  .lvlname{font-weight:600;color:var(--ink)}
+  .pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+  .stage{position:relative;width:100%;display:flex;justify-content:center}
+  .board{width:100%;max-width:364px;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0}
+  .board svg{display:block;width:100%;height:auto}
+
+  .gstar{transform-box:fill-box;transform-origin:center;animation:twinkle 1.9s ease-in-out infinite}
+  @keyframes twinkle{0%,100%{opacity:.68;transform:scale(.84)}50%{opacity:1;transform:scale(1.14)}
+  }
+  .gift.pop{animation:pop .2s ease-out}
+  @keyframes pop{0%{transform:translateY(0)}40%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+  .santa-inner.step{animation:bob .17s ease-out}
+  @keyframes bob{0%{transform:translateY(0)}45%{transform:translateY(-2.4px)}100%{transform:translateY(0)}}
+
+  .explain{margin:0;min-height:16px;font-size:12px;line-height:1.35;color:#3f5d73;text-align:center;max-width:40ch}
+  .explain.warn{color:var(--err);font-weight:600}
+
+  .pad{position:relative;width:176px;height:112px;flex:0 0 auto;margin:0 auto}
+  .pad::before{content:"";position:absolute;left:50%;top:52%;width:174px;height:88px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at 50% 45%,rgba(255,255,255,.95) 0%,rgba(224,242,254,.85) 60%,rgba(224,242,254,0) 100%);pointer-events:none}
+  .arr{position:absolute;width:84px;height:64px;padding:0;margin:0;border:0;background:none;cursor:pointer;display:block;font:inherit;color:inherit;-webkit-appearance:none;appearance:none;clip-path:polygon(50% 6.3%,92.9% 34.4%,92.9% 46.9%,50% 75%,7.1% 46.9%,7.1% 34.4%);-webkit-clip-path:polygon(50% 6.3%,92.9% 34.4%,92.9% 46.9%,50% 75%,7.1% 46.9%,7.1% 34.4%)}
+  .arr svg{display:block;width:100%;height:100%}
+  .arr .key-top{transition:transform .07s ease-out}
+  .arr:active .key-top{transform:translateY(2px)}
+  .arr:focus-visible{outline:none}
+  .arr:focus-visible .key-top-face{stroke:#25618a;stroke-width:2}
+  .arr.flash .key-top-face{fill:#ffd75e}
+  .arr.flash .key-arrow{fill:#7a4500;stroke:#7a4500}
+  .arr.up{left:46px;top:8px}
+  .arr.left{left:8px;top:27px}
+  .arr.right{left:84px;top:27px}
+  .arr.down{left:46px;top:46px}
+
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%;max-width:340px}
+  .tool{font:inherit;font-size:13px;padding:10px 6px;border-radius:11px;border:1px solid var(--line);background:linear-gradient(#fff,#eef8ff);color:var(--ink);cursor:pointer;box-shadow:0 2px 0 var(--line)}
+  .tool:active{transform:translateY(2px);box-shadow:none}
+  .tool:disabled{opacity:.45;cursor:default;transform:none;box-shadow:none}
+  .tool.primary{background:linear-gradient(#ef6a54,#d0453a);border-color:#c23a30;color:#fff7f2;box-shadow:0 2px 0 #a92e26}
+
+  .rules{margin:0;font-size:11px;line-height:1.4;color:var(--muted);text-align:center;max-width:38ch}
+
+  .win{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:14px;border:2px solid #f0c04a;border-radius:16px;background:rgba(255,255,255,.94);text-align:center;z-index:3;box-shadow:0 10px 26px rgba(70,130,180,.22)}
+  .win[hidden]{display:none}
+  .win-title{margin:0;font-family:Georgia,serif;font-weight:400;font-size:23px;color:#b3302a}
+  .win-sub{margin:0;font-size:13px;color:var(--soft)}
+  .win-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .win .tool{padding:9px 16px;font-size:13px}
+
+  .snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:6}
+  .flake{position:absolute;top:0;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffffff,#f2fbff 65%,#d2ecff);box-shadow:0 0 6px rgba(150,210,250,.85),0 0 2px #fff;animation:snowfall linear infinite}
+  @keyframes snowfall{0%{transform:translate3d(0,-12vh,0) rotate(0)}100%{transform:translate3d(var(--dx,0px),112vh,0) rotate(360deg)}}
+
+  @media (max-height:720px){
+    .rules{display:none}
+    .app{gap:6px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .flake{display:none}
+    .bulb{animation:none;opacity:1}
+    .gstar{animation:none}
+    .gift.pop,.santa-inner.step{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="snow" id="snow" aria-hidden="true"></div>
+
+<main class="app">
+  <header>
+    <p class="kicker">МаТема · Игротека</p>
+    <div class="garland" id="garland" aria-hidden="true"></div>
+    <h1>Склад Деда Мороза</h1>
+    <p class="sub">Сокобан: толкай подарочки на полки. Тянуть нельзя.</p>
+  </header>
+
+  <div class="levels" id="levels" aria-label="Уровни"></div>
+
+  <div class="status">
+    <span class="lvlname" id="lvlname">Уровень 1</span>
+    <span class="pill" id="moves">0 ходов</span>
+    <span class="pill" id="pushes">0 толчков</span>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="board" id="board" role="application" aria-label="Поле склада"></div>
+    <div class="win" id="win" hidden>
+      <p class="win-title" id="winTitle">Склад готов!</p>
+      <p class="win-sub" id="winSub"></p>
+      <div class="win-row">
+        <button class="tool primary" id="btnNext" type="button">Следующий уровень</button>
+        <button class="tool" id="btnAgain" type="button">Ещё раз</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="explain" id="explain" role="status" aria-live="polite"></p>
+
+  <div class="pad" id="pad" aria-label="Управление">
+    <button class="arr up" data-dir="U" type="button" aria-label="Вверх"></button>
+    <button class="arr left" data-dir="L" type="button" aria-label="Влево"></button>
+    <button class="arr right" data-dir="R" type="button" aria-label="Вправо"></button>
+    <button class="arr down" data-dir="D" type="button" aria-label="Вниз"></button>
+  </div>
+
+  <div class="tools">
+    <button class="tool" id="btnUndo" type="button">Отменить</button>
+    <button class="tool" id="btnRestart" type="button">Заново</button>
+    <button class="tool" id="btnHint" type="button">Подсказка</button>
+  </div>
+
+  <p class="rules">Подарок можно только толкать: шагнул в него — он едет на клетку вперёд. Два подарка сразу не сдвинуть. Подарок в углу остаётся там навсегда.</p>
+</main>
+
+<script id="sokoban-core">
+(function (global) {
+  "use strict";
+
+  var LEVELS = [
+    {
+      name: "Первый подарок",
+      rows: [
+        "########",
+        "# .    #",
+        "#      #",
+        "#   $  #",
+        "#   @  #",
+        "#      #",
+        "########"
+      ],
+      sol: "UURULL"
+    },
+    {
+      name: "Два подарка",
+      rows: [
+        "#########",
+        "#       #",
+        "# $ .   #",
+        "#   @   #",
+        "# $ .   #",
+        "#       #",
+        "#########"
+      ],
+      sol: "LLLURRDLLDRR"
+    },
+    {
+      name: "Дверь",
+      rows: [
+        "#########",
+        "#  ..   #",
+        "#       #",
+        "###  ####",
+        "#       #",
+        "#  $ $  #",
+        "#   @   #",
+        "#########"
+      ],
+      sol: "LUUUUDDRRRDLDLUUUU"
+    },
+    {
+      name: "Три подарка",
+      rows: [
+        "#########",
+        "#  ...  #",
+        "#       #",
+        "#  ###  #",
+        "#       #",
+        "# $ $ $ #",
+        "#   @   #",
+        "#########"
+      ],
+      sol: "UDLLUUUULURRDLDDDDRRRRUUUURULDDDLLLDLUUULUR"
+    }
+  ];
+
+  var DIRS = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] };
+
+  function parse(rows) {
+    var walls = {}, goals = {}, boxes = [], player = null, w = 0;
+    for (var r = 0; r < rows.length; r++) {
+      if (rows[r].length > w) w = rows[r].length;
+      for (var c = 0; c < rows[r].length; c++) {
+        var ch = rows[r].charAt(c), k = r + "," + c;
+        if (ch === "#") walls[k] = true;
+        else if (ch === ".") goals[k] = true;
+        else if (ch === "$") boxes.push({ r: r, c: c });
+        else if (ch === "@") player = { r: r, c: c };
+        else if (ch === "*") { boxes.push({ r: r, c: c }); goals[k] = true; }
+        else if (ch === "+") { player = { r: r, c: c }; goals[k] = true; }
+      }
+    }
+    return { h: rows.length, w: w, walls: walls, goals: goals, startPlayer: player, startBoxes: boxes };
+  }
+
+  function cloneState(s) {
+    return {
+      player: { r: s.player.r, c: s.player.c },
+      boxes: s.boxes.map(function (b) { return { r: b.r, c: b.c }; }),
+      moves: s.moves,
+      pushes: s.pushes
+    };
+  }
+
+  function startState(parsed) {
+    return {
+      player: { r: parsed.startPlayer.r, c: parsed.startPlayer.c },
+      boxes: parsed.startBoxes.map(function (b) { return { r: b.r, c: b.c }; }),
+      moves: 0,
+      pushes: 0
+    };
+  }
+
+  function keyOf(s) {
+    var b = s.boxes.map(function (x) { return x.r + "," + x.c; }).sort();
+    return s.player.r + "," + s.player.c + "|" + b.join(";");
+  }
+
+  function boxIndexAt(s, r, c) {
+    for (var i = 0; i < s.boxes.length; i++) {
+      if (s.boxes[i].r === r && s.boxes[i].c === c) return i;
+    }
+    return -1;
+  }
+
+  function applyMove(parsed, s, dir) {
+    var d = DIRS[dir];
+    if (!d) return { ok: false, reason: "bad" };
+    var r = s.player.r + d[0], c = s.player.c + d[1];
+    if (parsed.walls[r + "," + c]) return { ok: false, reason: "wall" };
+    var bi = boxIndexAt(s, r, c), pushed = false;
+    if (bi >= 0) {
+      var nr = r + d[0], nc = c + d[1];
+      if (parsed.walls[nr + "," + nc]) return { ok: false, reason: "wall" };
+      if (boxIndexAt(s, nr, nc) >= 0) return { ok: false, reason: "blocked" };
+      s.boxes[bi] = { r: nr, c: nc };
+      pushed = true;
+    }
+    s.player = { r: r, c: c };
+    s.moves++;
+    if (pushed) s.pushes++;
+    return { ok: true, pushed: pushed };
+  }
+
+  function isSolved(s, goals) {
+    for (var i = 0; i < s.boxes.length; i++) {
+      if (!goals[s.boxes[i].r + "," + s.boxes[i].c]) return false;
+    }
+    return true;
+  }
+
+  function cornerBox(parsed, s) {
+    for (var i = 0; i < s.boxes.length; i++) {
+      var b = s.boxes[i];
+      if (parsed.goals[b.r + "," + b.c]) continue;
+      var up = !!parsed.walls[(b.r - 1) + "," + b.c];
+      var down = !!parsed.walls[(b.r + 1) + "," + b.c];
+      var left = !!parsed.walls[b.r + "," + (b.c - 1)];
+      var right = !!parsed.walls[b.r + "," + (b.c + 1)];
+      if ((up || down) && (left || right)) return i;
+    }
+    return -1;
+  }
+
+  function buildHints(parsed, sol) {
+    var s = startState(parsed), map = {};
+    for (var i = 0; i < sol.length; i++) {
+      var ch = sol.charAt(i);
+      map[keyOf(s)] = ch;
+      var res = applyMove(parsed, s, ch);
+      if (!res.ok) return { map: map, valid: false };
+    }
+    return { map: map, valid: isSolved(s, parsed.goals) };
+  }
+
+  global.SokobanCore = {
+    LEVELS: LEVELS,
+    DIRS: DIRS,
+    parse: parse,
+    cloneState: cloneState,
+    startState: startState,
+    keyOf: keyOf,
+    applyMove: applyMove,
+    isSolved: isSolved,
+    cornerBox: cornerBox,
+    boxIndexAt: boxIndexAt,
+    buildHints: buildHints
+  };
+})(window);
+</script>
+
+<script>
+(function () {
+  "use strict";
+
+  var C = window.SokobanCore;
+  var levels = C.LEVELS;
+  var parsedAll = levels.map(function (lv) { return C.parse(lv.rows); });
+  var hintAll = levels.map(function (lv, i) {
+    var h = C.buildHints(parsedAll[i], lv.sol);
+    return h.map;
+  });
+
+  var PL_MOVES = ["ход", "хода", "ходов"];
+  var PL_PUSHES = ["толчок", "толчка", "толчков"];
+  var DIR_NAME = { U: "вверх", D: "вниз", L: "влево", R: "вправо" };
+  var STORAGE_KEY = "mateama_sokoban_best_v1";
+
+  var boardEl = document.getElementById("board");
+  var levelsEl = document.getElementById("levels");
+  var lvlnameEl = document.getElementById("lvlname");
+  var movesEl = document.getElementById("moves");
+  var pushesEl = document.getElementById("pushes");
+  var explainEl = document.getElementById("explain");
+  var winEl = document.getElementById("win");
+  var winTitleEl = document.getElementById("winTitle");
+  var winSubEl = document.getElementById("winSub");
+  var btnNextEl = document.getElementById("btnNext");
+  var btnAgainEl = document.getElementById("btnAgain");
+  var btnUndoEl = document.getElementById("btnUndo");
+  var btnRestartEl = document.getElementById("btnRestart");
+  var btnHintEl = document.getElementById("btnHint");
+
+  /* ---------- изометрия ---------- */
+  var P = { TW: 42, TH: 21, TOP: 48, BOTTOM: 24, SIDE: 16 };
+
+  function f(n) { return Math.round(n * 10) / 10; }
+
+  function metrics(p) {
+    var span = p.h + p.w - 2;
+    var W = span * (P.TW / 2) + P.SIDE * 2;
+    var H = P.TOP + span * (P.TH / 2) + P.BOTTOM;
+    return { span: span, W: W, H: H, cx: W / 2, cy: P.TOP };
+  }
+
+  function iso(r, c, m) {
+    return { x: m.cx + (c - r) * (P.TW / 2), y: m.cy + (c + r) * (P.TH / 2) };
+  }
+
+  function spark(x, y, r) {
+    var k = r * 0.55;
+    return '<path d="M' + f(x) + ' ' + f(y - r * 2) + ' L' + f(x + k) + ' ' + f(y - k) +
+      ' L' + f(x + r * 2) + ' ' + f(y) + ' L' + f(x + k) + ' ' + f(y + k) +
+      ' L' + f(x) + ' ' + f(y + r * 2) + ' L' + f(x - k) + ' ' + f(y + k) +
+      ' L' + f(x - r * 2) + ' ' + f(y) + ' L' + f(x - k) + ' ' + f(y - k) + ' Z" fill="#ffd75e"/>';
+  }
+
+  /* ---------- пол и полки ---------- */
+  function floorTile(x, y, alt) {
+    var fill = alt ? "#e4f3fd" : "#f4fbff";
+    return '<path d="M' + f(x) + ' ' + f(y - 10.5) + ' L' + f(x + 21) + ' ' + f(y) +
+      ' L' + f(x) + ' ' + f(y + 10.5) + ' L' + f(x - 21) + ' ' + f(y) + ' Z" fill="' + fill +
+      '" stroke="#cbe4f4" stroke-width="1"/>' +
+      '<ellipse cx="' + f(x - 6) + '" cy="' + f(y - 2) + '" rx="7" ry="2.4" fill="#ffffff" opacity=".6"/>';
+  }
+
+  function goalMark(x, y) {
+    return '<g class="goal">' +
+      '<path d="M' + f(x) + ' ' + f(y - 6.8) + ' L' + f(x + 11.8) + ' ' + f(y) +
+      ' L' + f(x) + ' ' + f(y + 6.8) + ' L' + f(x - 11.8) + ' ' + f(y) +
+      ' Z" fill="#ffdf80" fill-opacity=".72" stroke="#c98a0a" stroke-width="1.8" stroke-dasharray="3.4 2.2"/>' +
+      '<path class="gstar" d="M' + f(x) + ' ' + f(y - 6.4) + ' L' + f(x + 1.7) + ' ' + f(y - 1.7) +
+      ' L' + f(x + 6.4) + ' ' + f(y) + ' L' + f(x + 1.7) + ' ' + f(y + 1.7) +
+      ' L' + f(x) + ' ' + f(y + 6.4) + ' L' + f(x - 1.7) + ' ' + f(y + 1.7) +
+      ' L' + f(x - 6.4) + ' ' + f(y) + ' L' + f(x - 1.7) + ' ' + f(y - 1.7) + ' Z" fill="#ff9f1a" stroke="#fff3c4" stroke-width=".7"/>' +
+      '<circle cx="' + f(x) + '" cy="' + f(y) + '" r="1.5" fill="#fff6d0"/>' +
+      '</g>';
+  }
+
+  /* ---------- ёлки-стены ---------- */
+  var TREE_PAL = [
+    ["#1b7a51", "#21905f", "#29a46c", "#34b77b"],
+    ["#1e7f55", "#259663", "#2eab71", "#3abd80"],
+    ["#18714d", "#1f875b", "#279b67", "#32af76"]
+  ];
+  var TOY_COLS = ["#ffd24a", "#ff5a4f", "#4fb3ff"];
+
+  function tree(x, y, v) {
+    var c = TREE_PAL[v % 3];
+    var s = '<g class="tree">';
+    s += '<ellipse cx="' + f(x) + '" cy="' + f(y + 3) + '" rx="11" ry="4" fill="#1d4a63" opacity=".16"/>';
+    s += '<rect x="' + f(x - 2) + '" y="' + f(y - 7) + '" width="4" height="8" rx="1.2" fill="#6b4426"/>';
+    var tiers = [
+      [y - 15, y - 2, 11.5, c[0]],
+      [y - 21, y - 9, 8.8, c[1]],
+      [y - 27, y - 16, 6.2, c[2]]
+    ];
+    for (var i = 0; i < tiers.length; i++) {
+      var top = tiers[i][0], base = tiers[i][1], w = tiers[i][2];
+      s += '<path d="M' + f(x) + ' ' + f(top) + ' L' + f(x + w) + ' ' + f(base) +
+        ' Q' + f(x) + ' ' + f(base + 4.6) + ' ' + f(x - w) + ' ' + f(base) + ' Z" fill="' + tiers[i][3] + '"/>';
+      s += '<path d="M' + f(x) + ' ' + f(top) + ' L' + f(x - w) + ' ' + f(base) +
+        ' Q' + f(x - w * 0.55) + ' ' + f(base + 3) + ' ' + f(x - w * 0.15) + ' ' + f(base + 4) +
+        ' Z" fill="#07351f" opacity=".2"/>';
+      s += '<ellipse cx="' + f(x - w * 0.58) + '" cy="' + f(base + 1.6) + '" rx="' + f(w * 0.34) +
+        '" ry="1.7" fill="#ffffff" opacity=".95"/>';
+      s += '<ellipse cx="' + f(x + w * 0.5) + '" cy="' + f(base + 2.3) + '" rx="' + f(w * 0.3) +
+        '" ry="1.6" fill="#ffffff" opacity=".9"/>';
+    }
+    var toys = [
+      [x - 4.6, y - 6.5], [x + 4.2, y - 5.4], [x - 3, y - 13.5],
+      [x + 3, y - 12.6], [x - 0.6, y - 19.4]
+    ];
+    for (i = 0; i < toys.length; i++) {
+      var col = TOY_COLS[(i + v) % 3];
+      s += '<circle cx="' + f(toys[i][0]) + '" cy="' + f(toys[i][1]) + '" r="1.75" fill="' + col + '"/>' +
+        '<circle cx="' + f(toys[i][0] - 0.55) + '" cy="' + f(toys[i][1] - 0.6) + '" r=".55" fill="#ffffff" opacity=".85"/>';
+    }
+    s += '<circle cx="' + f(x) + '" cy="' + f(y - 29) + '" r="5.5" fill="#ffe27a" opacity=".4"/>';
+    s += '<path d="M' + f(x) + ' ' + f(y - 33.5) + ' L' + f(x + 1.3) + ' ' + f(y - 30.2) +
+      ' L' + f(x + 4.8) + ' ' + f(y - 29) + ' L' + f(x + 1.3) + ' ' + f(y - 27.8) +
+      ' L' + f(x) + ' ' + f(y - 24.5) + ' L' + f(x - 1.3) + ' ' + f(y - 27.8) +
+      ' L' + f(x - 4.8) + ' ' + f(y - 29) + ' L' + f(x - 1.3) + ' ' + f(y - 30.2) +
+      ' Z" fill="#ffd23f" stroke="#e9a51b" stroke-width=".6"/>';
+    s += '</g>';
+    return s;
+  }
+
+  /* ---------- изометрический подарок ---------- */
+  var GIFT_PAL = [
+    { t: "#ff705d", r: "#e0423a", l: "#b22c26" },
+    { t: "#56c38b", r: "#2f9b66", l: "#1f6f49" },
+    { t: "#73b1ef", r: "#3f7fc4", l: "#2a5a90" }
+  ];
+
+  function gift(x, y, idx, done, pop) {
+    var c = GIFT_PAL[idx % 3];
+    var a = 12.5, b = 6.3, h = 19;
+    var s = '<g class="gift' + (done ? ' done' : '') + (pop ? ' pop' : '') + '">';
+    if (done) {
+      s += '<circle cx="' + f(x) + '" cy="' + f(y - 8) + '" r="21" fill="url(#goldGlow)"/>';
+      s += spark(x - 16, y - 14, 2.4) + spark(x + 16, y - 17, 2.2) + spark(x - 9, y - 31, 2) + spark(x + 11, y - 33, 2.4);
+    }
+    s += '<ellipse cx="' + f(x) + '" cy="' + f(y + 3) + '" rx="14" ry="5" fill="#1d4a63" opacity=".18"/>';
+    s += '<path d="M' + f(x) + ' ' + f(y - h - b) + ' L' + f(x + a) + ' ' + f(y - h) +
+      ' L' + f(x) + ' ' + f(y - h + b) + ' L' + f(x - a) + ' ' + f(y - h) + ' Z" fill="' + c.t + '"/>';
+    s += '<path d="M' + f(x - a) + ' ' + f(y - h) + ' L' + f(x) + ' ' + f(y - h + b) +
+      ' L' + f(x) + ' ' + f(y + b) + ' L' + f(x - a) + ' ' + f(y) + ' Z" fill="' + c.l + '"/>';
+    s += '<path d="M' + f(x) + ' ' + f(y - h + b) + ' L' + f(x + a) + ' ' + f(y - h) +
+      ' L' + f(x + a) + ' ' + f(y) + ' L' + f(x) + ' ' + f(y + b) + ' Z" fill="' + c.r + '"/>';
+    /* лента крестом на крышке */
+    s += '<path d="M' + f(x - a / 2) + ' ' + f(y - h - b / 2 - 1.5) + ' L' + f(x + a / 2) + ' ' + f(y - h + b / 2 - 1.5) +
+      ' L' + f(x + a / 2) + ' ' + f(y - h + b / 2 + 1.5) + ' L' + f(x - a / 2) + ' ' + f(y - h - b / 2 + 1.5) +
+      ' Z" fill="#ffe07a"/>';
+    s += '<path d="M' + f(x + a / 2) + ' ' + f(y - h - b / 2 - 1.5) + ' L' + f(x - a / 2) + ' ' + f(y - h + b / 2 - 1.5) +
+      ' L' + f(x - a / 2) + ' ' + f(y - h + b / 2 + 1.5) + ' L' + f(x + a / 2) + ' ' + f(y - h - b / 2 + 1.5) +
+      ' Z" fill="#ffe07a"/>';
+    /* ленты на боковых гранях */
+    s += '<path d="M' + f(x - a / 2 - 1.6) + ' ' + f(y - h + b / 2) + ' L' + f(x - a / 2 + 1.6) + ' ' + f(y - h + b / 2) +
+      ' L' + f(x - a / 2 + 1.6) + ' ' + f(y + b / 2) + ' L' + f(x - a / 2 - 1.6) + ' ' + f(y + b / 2) +
+      ' Z" fill="#f0c046"/>';
+    s += '<path d="M' + f(x + a / 2 - 1.6) + ' ' + f(y - h + b / 2) + ' L' + f(x + a / 2 + 1.6) + ' ' + f(y - h + b / 2) +
+      ' L' + f(x + a / 2 + 1.6) + ' ' + f(y + b / 2) + ' L' + f(x + a / 2 - 1.6) + ' ' + f(y + b / 2) +
+      ' Z" fill="#ffd75e"/>';
+    /* бант */
+    s += '<ellipse cx="' + f(x - 4.4) + '" cy="' + f(y - h - 2) + '" rx="4.8" ry="2.9" fill="#ffd75e" transform="rotate(-28 ' + f(x - 4.4) + ' ' + f(y - h - 2) + ')"/>';
+    s += '<ellipse cx="' + f(x + 4.4) + '" cy="' + f(y - h - 2) + '" rx="4.8" ry="2.9" fill="#ffd75e" transform="rotate(28 ' + f(x + 4.4) + ' ' + f(y - h - 2) + ')"/>';
+    s += '<circle cx="' + f(x) + '" cy="' + f(y - h - 1) + '" r="2.3" fill="#f2b33a"/>';
+    s += '</g>';
+    return s;
+  }
+
+  /* ---------- изометрический Дед Мороз ---------- */
+  function santa(x, y, step) {
+    return '<g transform="translate(' + f(x) + ' ' + f(y) + ') scale(.86)">' +
+      '<g class="santa-inner' + (step ? ' step' : '') + '">' +
+        '<ellipse cx="0" cy="5.5" rx="15" ry="5.2" fill="#1d4a63" opacity=".2"/>' +
+        /* мешок за спиной */
+        '<path d="M-19 -13 C-28 -19, -28 -35, -16 -37 C-8 -38, -5 -30, -8 -22 C-10 -17, -15 -12, -19 -13 Z" fill="url(#bagG)"/>' +
+        '<path d="M-17 -36 C-19 -40, -22 -42, -25 -42 M-16 -36 C-13 -40, -10 -41, -7 -40" fill="none" stroke="#a87a3a" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="-16.5" cy="-37" r="2.6" fill="#c99a52"/>' +
+        '<path d="M-18 -28 l1.6 3.6 3.9 .5 -2.8 2.7 .7 3.9 -3.4 -1.9 -3.4 1.9 .7 -3.9 -2.8 -2.7 3.9 -.5 Z" fill="#ffe07a" opacity=".9"/>' +
+        /* посох */
+        '<line x1="16" y1="-44" x2="14" y2="4" stroke="#8a5a2b" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<circle cx="16" cy="-52" r="7" fill="#ffe27a" opacity=".4"/>' +
+        '<path d="M16 -60 L17.5 -55 L22 -53.5 L17.5 -52 L16 -47 L14.5 -52 L10 -53.5 L14.5 -55 Z" fill="#ffd23f" stroke="#e9a51b" stroke-width=".7"/>' +
+        /* валенки */
+        '<ellipse cx="-6.5" cy="3" rx="5.2" ry="3.1" fill="#5b3a23"/>' +
+        '<ellipse cx="6.2" cy="3.2" rx="5.2" ry="3.1" fill="#5b3a23"/>' +
+        /* шуба */
+        '<path d="M-11 -32 C-17 -22, -16 -6, -13 1 C-8 5, 8 5, 13 1 C16 -6, 17 -22, 11 -32 C5 -35, -5 -35, -11 -32 Z" fill="url(#coatG)"/>' +
+        '<path d="M-13.6 -1 C-9 4.6, 9 4.6, 13.6 -1 C12.6 3.2, 8 6.6, 0 6.6 C-8 6.6, -12.6 3.2, -13.6 -1 Z" fill="#f6fcff"/>' +
+        '<path d="M-2.2 -34 L2.2 -34 L3.2 4 L-3.2 4 Z" fill="#f6fcff"/>' +
+        '<circle cx="0.2" cy="-22" r="1.5" fill="#e8b54a"/>' +
+        '<circle cx="0.5" cy="-15" r="1.5" fill="#e8b54a"/>' +
+        '<path d="M-13.8 -11 C-8 -7.4, 8 -7.4, 13.8 -11 L13.2 -8 C8 -4.4, -8 -4.4, -13.2 -8 Z" fill="#e8b54a"/>' +
+        '<path d="M0 -10.8 L2.4 -8.2 L0 -5.6 L-2.4 -8.2 Z" fill="#ffe07a" stroke="#c99a3a" stroke-width=".6"/>' +
+        /* рукава и варежки */
+        '<path d="M-10.5 -29 C-16 -27, -19.5 -21, -18.5 -15 L-14.5 -14 C-14.5 -19, -11.5 -24, -8.5 -27 Z" fill="#c93a30"/>' +
+        '<ellipse cx="-16.6" cy="-15.5" rx="3.8" ry="1.7" fill="#f6fcff" transform="rotate(-18 -16.6 -15.5)"/>' +
+        '<ellipse cx="-16.6" cy="-11.6" rx="3.6" ry="4.2" fill="#f6fcff" transform="rotate(-18 -16.6 -11.6)"/>' +
+        '<path d="M9.5 -28 C14 -26, 17 -22.5, 17 -18 L13.6 -17.4 C13.6 -21, 11.6 -23.6, 8 -25.4 Z" fill="#d8443a"/>' +
+        '<ellipse cx="15.2" cy="-16.8" rx="3.8" ry="1.7" fill="#f6fcff" transform="rotate(12 15.2 -16.8)"/>' +
+        '<ellipse cx="15.2" cy="-13.4" rx="3.4" ry="4.2" fill="#f6fcff" transform="rotate(12 15.2 -13.4)"/>' +
+        /* борода */
+        '<path d="M-8.2 -42 C-14 -33, -12 -21, 0 -13 C12 -21, 14 -33, 8.2 -42 C4 -38, -4 -38, -8.2 -42 Z" fill="#f8fdff"/>' +
+        '<path d="M-6 -30 C-4.5 -23, 4.5 -23, 6 -30" fill="none" stroke="#dceefa" stroke-width="1"/>' +
+        /* лицо */
+        '<ellipse cx="0" cy="-39" rx="7" ry="7.4" fill="#f6cfa9"/>' +
+        '<ellipse cx="-4.4" cy="-37.4" rx="1.9" ry="1.3" fill="#f08e7a" opacity=".55"/>' +
+        '<ellipse cx="4.4" cy="-37.4" rx="1.9" ry="1.3" fill="#f08e7a" opacity=".55"/>' +
+        '<ellipse cx="-3.6" cy="-35.2" rx="3.7" ry="1.9" fill="#ffffff" transform="rotate(-12 -3.6 -35.2)"/>' +
+        '<ellipse cx="3.6" cy="-35.2" rx="3.7" ry="1.9" fill="#ffffff" transform="rotate(12 3.6 -35.2)"/>' +
+        '<ellipse cx="0" cy="-37" rx="2.1" ry="2" fill="#eda58a"/>' +
+        '<circle cx="-2.9" cy="-41.2" r=".95" fill="#3a2a22"/>' +
+        '<circle cx="2.9" cy="-41.2" r=".95" fill="#3a2a22"/>' +
+        '<path d="M-4.6 -43.6 Q-2.9 -45.2 -1.2 -43.9" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>' +
+        '<path d="M1.2 -43.9 Q2.9 -45.2 4.6 -43.6" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round"/>' +
+        /* шапка */
+        '<path d="M-8.6 -45 C-7 -54, 0 -60, 8.4 -58.4 C12 -57.6, 12.4 -52, 9.4 -45.6 Z" fill="url(#hatG)"/>' +
+        '<ellipse cx="0" cy="-45" rx="10" ry="3.6" fill="#f8fdff"/>' +
+        '<circle cx="11.2" cy="-58.6" r="3.3" fill="#f8fdff"/>' +
+      '</g>' +
+    '</g>';
+  }
+
+  var DEFS =
+    '<defs>' +
+      '<radialGradient id="goldGlow" cx="50%" cy="50%" r="50%">' +
+        '<stop offset="0" stop-color="#ffe27a" stop-opacity=".85"/>' +
+        '<stop offset=".6" stop-color="#ffd75e" stop-opacity=".32"/>' +
+        '<stop offset="1" stop-color="#ffd75e" stop-opacity="0"/>' +
+      '</radialGradient>' +
+      '<linearGradient id="snowPad" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" stop-color="#ffffff"/>' +
+        '<stop offset="1" stop-color="#d6ecfb"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="coatG" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#a62a24"/>' +
+        '<stop offset=".5" stop-color="#d8443a"/>' +
+        '<stop offset="1" stop-color="#f0614c"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="hatG" x1="0" y1="0" x2="1" y2="0">' +
+        '<stop offset="0" stop-color="#b02d27"/>' +
+        '<stop offset=".6" stop-color="#e04a3e"/>' +
+        '<stop offset="1" stop-color="#f2664f"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="bagG" x1="0" y1="0" x2="1" y2="1">' +
+        '<stop offset="0" stop-color="#e6c684"/>' +
+        '<stop offset="1" stop-color="#b98c45"/>' +
+      '</linearGradient>' +
+    '</defs>';
+
+  /* ---------- сборка сцены ---------- */
+  var animPush = -1;
+  var animStep = false;
+
+  function render() {
+    var p = parsedCur;
+    var m = metrics(p);
+    boardEl.style.maxWidth = m.W + "px";
+
+    var out = [DEFS];
+    var padCy = m.cy + m.span * (P.TH / 2) / 2;
+    var padRy = m.span * (P.TH / 4) + 20;
+    out.push('<ellipse cx="' + f(m.cx) + '" cy="' + f(padCy) + '" rx="' + f(m.W / 2 - 4) +
+      '" ry="' + f(padRy) + '" fill="url(#snowPad)" stroke="#ffffff" stroke-width="2"/>');
+    out.push('<ellipse cx="' + f(m.cx - m.W * 0.26) + '" cy="' + f(padCy + padRy * 0.55) + '" rx="' + f(m.W * 0.2) +
+      '" ry="9" fill="#ffffff" opacity=".65"/>');
+    out.push('<ellipse cx="' + f(m.cx + m.W * 0.28) + '" cy="' + f(padCy + padRy * 0.3) + '" rx="' + f(m.W * 0.16) +
+      '" ry="7" fill="#ffffff" opacity=".5"/>');
+
+    var boxAt = {};
+    for (var i = 0; i < state.boxes.length; i++) boxAt[state.boxes[i].r + "," + state.boxes[i].c] = i;
+
+    var objs = [];
+    for (var r = 0; r < p.h; r++) {
+      for (var c = 0; c < p.w; c++) {
+        var k = r + "," + c;
+        var pt = iso(r, c, m);
+        if (p.walls[k]) {
+          objs.push({ d: (r + c) * 10, s: tree(pt.x, pt.y, (r * 5 + c * 3) % 3) });
+          continue;
+        }
+        out.push(floorTile(pt.x, pt.y, (r + c) % 2));
+        if (p.goals[k]) out.push(goalMark(pt.x, pt.y));
+        if (boxAt[k] !== undefined) {
+          var bi = boxAt[k];
+          objs.push({ d: (r + c) * 10 + 12, s: gift(pt.x, pt.y, bi, !!p.goals[k], bi === animPush) });
+        }
+        if (state.player.r === r && state.player.c === c) {
+          objs.push({ d: (r + c) * 10 + 13, s: santa(pt.x, pt.y, animStep) });
+        }
+      }
+    }
+
+    objs.sort(function (a, b) { return a.d - b.d; });
+    for (i = 0; i < objs.length; i++) out.push(objs[i].s);
+
+    boardEl.innerHTML = '<svg class="scene" viewBox="0 0 ' + f(m.W) + ' ' + f(m.H) +
+      '" role="img" aria-label="Изометрический склад: ёлки, подарки и Дед Мороз">' +
+      out.join("") + '</svg>';
+
+    animPush = -1;
+    animStep = false;
+  }
+
+  /* ---------- гирлянда ---------- */
+  function quad(p0, c, p1, t) {
+    var u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * c.x + t * t * p1.x,
+      y: u * u * p0.y + 2 * u * t * c.y + t * t * p1.y
+    };
+  }
+
+  function buildGarland() {
+    var host = document.getElementById("garland");
+    if (!host) return;
+    var s = '<svg viewBox="0 0 360 50" aria-hidden="true">';
+    var a0 = { x: 2, y: 4 }, ac = { x: 180, y: 24 }, a1 = { x: 358, y: 4 };
+    s += '<path d="M2 4 Q180 24 358 4" fill="none" stroke="#246b4d" stroke-width="2" stroke-linecap="round"/>';
+    for (var i = 0; i < 15; i++) {
+      var t = (i + 0.5) / 15;
+      var pt = quad(a0, ac, a1, t);
+      s += '<circle cx="' + f(pt.x) + '" cy="' + f(pt.y + 1.2) + '" r="2.1" fill="' +
+        (i % 2 ? "#ffd75e" : "#ffffff") + '" stroke="#e0a91f" stroke-width=".5"/>';
+    }
+    var b0 = { x: 2, y: 7 }, bc = { x: 180, y: 54 }, b1 = { x: 358, y: 7 };
+    s += '<path d="M2 7 Q180 54 358 7" fill="none" stroke="#246b4d" stroke-width="2.2" stroke-linecap="round"/>';
+    var cols = ["#ff4b3e", "#ffd23f", "#3ecf8e", "#4aa8ff", "#ff7ad9", "#ff9a3c"];
+    var n = 12;
+    for (i = 0; i < n; i++) {
+      var tb = (i + 0.5) / n;
+      var pb = quad(b0, bc, b1, tb);
+      var col = cols[i % cols.length];
+      var x = f(pb.x), y = f(pb.y), py = f(pb.y);
+      s += '<g class="bulb" style="animation-delay:-' + (i * 0.41).toFixed(2) + 's">' +
+        '<circle cx="' + x + '" cy="' + f(pb.y + 8) + '" r="11" fill="' + col + '" opacity=".24"/>' +
+        '<path d="M' + x + ' ' + y + ' C' + f(pb.x - 5.8) + ' ' + f(py + 4.5) + ', ' + f(pb.x - 5.8) + ' ' + f(py + 12) + ', ' + x + ' ' + f(pb.y + 17) +
+        ' C' + f(pb.x + 5.8) + ' ' + f(py + 12) + ', ' + f(pb.x + 5.8) + ' ' + f(py + 4.5) + ', ' + x + ' ' + y +
+        ' Z" fill="' + col + '" stroke="#ffffff" stroke-opacity=".7" stroke-width="1"/>' +
+        '<ellipse cx="' + f(pb.x - 1.7) + '" cy="' + f(py + 6) + '" rx="1.4" ry="3" fill="#ffffff" opacity=".7"/>' +
+        '</g>';
+    }
+    s += '</svg>';
+    host.innerHTML = s;
+  }
+
+  /* ---------- снег ---------- */
+  function buildSnow() {
+    var host = document.getElementById("snow");
+    if (!host) return;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) return;
+    var n = 40;
+    for (var i = 0; i < n; i++) {
+      var fk = document.createElement("i");
+      fk.className = "flake";
+      var size = (2.8 + Math.random() * 4.4).toFixed(1);
+      fk.style.left = (Math.random() * 100).toFixed(1) + "%";
+      fk.style.width = size + "px";
+      fk.style.height = size + "px";
+      fk.style.opacity = (0.6 + Math.random() * 0.4).toFixed(2);
+      fk.style.animationDuration = (7 + Math.random() * 10).toFixed(1) + "s";
+      fk.style.animationDelay = (-Math.random() * 16).toFixed(1) + "s";
+      fk.style.setProperty("--dx", ((Math.random() * 90) - 45).toFixed(0) + "px");
+      host.appendChild(fk);
+    }
+  }
+
+  /* ---------- изометрический пульт ---------- */
+  function padSvg(dir) {
+    var dx = (dir === "U" || dir === "R") ? 2 : -2;
+    var dy = (dir === "U" || dir === "L") ? -1 : 1;
+    var dl = Math.sqrt(dx * dx + dy * dy);
+    var nx = dx / dl, ny = dy / dl;
+    var px = -ny, py = nx;
+    var cx = 42, cy = 22;
+    function pt(along, side) {
+      return f(cx + nx * along + px * side) + " " + f(cy + ny * along + py * side);
+    }
+    var arrow = "M" + pt(-12, 3.2) + " L" + pt(3.5, 3.2) + " L" + pt(3.5, 10.5) + " L" + pt(16.5, 0) +
+      " L" + pt(3.5, -10.5) + " L" + pt(3.5, -3.2) + " L" + pt(-12, -3.2) + " Z";
+    var id = "k" + dir + "T";
+    return '<svg viewBox="0 0 84 64" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="' + id + '" x1="0" y1="0" x2=".4" y2="1">' +
+          '<stop offset="0" stop-color="#ffffff"/>' +
+          '<stop offset=".55" stop-color="#e6f5fe"/>' +
+          '<stop offset="1" stop-color="#bce1f7"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<path d="M6 22 L42 40 L42 48 L6 30 Z" fill="#7eb4d6"/>' +
+      '<path d="M78 22 L42 40 L42 48 L78 30 Z" fill="#aad4ee"/>' +
+      '<g class="key-top">' +
+        '<path class="key-top-face" d="M42 4 L78 22 L42 40 L6 22 Z" fill="url(#' + id + ')" stroke="#6ea8cc" stroke-width="1.2"/>' +
+        '<path d="M42 4 L78 22 L42 40 Z" fill="#ffffff" opacity=".18"/>' +
+        '<path class="key-arrow" d="' + arrow + '" fill="#1f5580" stroke="#1f5580" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  function buildPad() {
+    var tiles = document.querySelectorAll(".arr");
+    for (var i = 0; i < tiles.length; i++) {
+      tiles[i].innerHTML = padSvg(tiles[i].getAttribute("data-dir"));
+    }
+  }
+
+  /* ---------- логика игры ---------- */
+  var dirBtns = {};
+  var arrEls = document.querySelectorAll(".arr");
+  for (var a = 0; a < arrEls.length; a++) {
+    dirBtns[arrEls[a].getAttribute("data-dir")] = arrEls[a];
+  }
+
+  var levelBtns = [];
+  var cur = 0;
+  var parsedCur = null;
+  var state = null;
+  var history = [];
+  var won = false;
+  var hintTimer = null;
+  var best = loadBest();
+
+  function plural(n, forms) {
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return forms[0];
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return forms[1];
+    return forms[2];
+  }
+
+  function loadBest() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === "object") ? obj : {};
+    } catch (e) { return {}; }
+  }
+
+  function saveBest() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(best)); } catch (e) {}
+  }
+
+  function say(text) {
+    explainEl.textContent = text || "";
+    explainEl.classList.toggle("warn", !!text);
+  }
+
+  function buildLevelButtons() {
+    levelsEl.innerHTML = "";
+    levelBtns = [];
+    for (var i = 0; i < levels.length; i++) {
+      (function (idx) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "lvbtn";
+        b.textContent = String(idx + 1);
+        b.setAttribute("aria-label", "Уровень " + (idx + 1) + ": " + levels[idx].name);
+        b.addEventListener("click", function () { loadLevel(idx); });
+        levelsEl.appendChild(b);
+        levelBtns.push(b);
+      })(i);
+    }
+  }
+
+  function updateLevelButtons() {
+    for (var i = 0; i < levelBtns.length; i++) {
+      levelBtns[i].classList.toggle("active", i === cur);
+      levelBtns[i].classList.toggle("done", best[i] !== undefined);
+    }
+  }
+
+  function updateHud() {
+    lvlnameEl.textContent = "Уровень " + (cur + 1) + " · " + levels[cur].name;
+    movesEl.textContent = state.moves + " " + plural(state.moves, PL_MOVES);
+    pushesEl.textContent = state.pushes + " " + plural(state.pushes, PL_PUSHES);
+    btnUndoEl.disabled = (history.length === 0) || won;
+    btnHintEl.disabled = won;
+  }
+
+  function clearFlash() {
+    for (var d in dirBtns) dirBtns[d].classList.remove("flash");
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+  }
+
+  function loadLevel(i) {
+    cur = i;
+    parsedCur = parsedAll[i];
+    state = C.startState(parsedCur);
+    history = [];
+    won = false;
+    animPush = -1;
+    animStep = false;
+    clearFlash();
+    winEl.hidden = true;
+    say("");
+    render();
+    updateLevelButtons();
+    updateHud();
+  }
+
+  function doMove(dir) {
+    if (won) return;
+    var snap = C.cloneState(state);
+    var d = C.DIRS[dir];
+    var pushingIdx = -1;
+    if (d) pushingIdx = C.boxIndexAt(state, state.player.r + d[0], state.player.c + d[1]);
+    var res = C.applyMove(parsedCur, state, dir);
+    if (!res.ok) {
+      say(res.reason === "wall" ? "Там ёлка." : "Два подарка сразу не сдвинуть.");
+      return;
+    }
+    history.push(snap);
+    clearFlash();
+    say("");
+    animPush = res.pushed ? pushingIdx : -1;
+    animStep = true;
+    render();
+    updateHud();
+    if (C.isSolved(state, parsedCur.goals)) {
+      win();
+    } else if (C.cornerBox(parsedCur, state) >= 0) {
+      say("Подарок застрял: тянуть нельзя. Отмените ход.");
+    }
+  }
+
+  function win() {
+    won = true;
+    var prev = best[cur];
+    var record = (prev === undefined || state.moves < prev);
+    if (record) {
+      best[cur] = state.moves;
+      saveBest();
+    }
+    winTitleEl.textContent = (record && prev !== undefined) ? "Новый рекорд!" : "Склад готов!";
+    winSubEl.textContent = "Ваш результат: " + state.moves + " " + plural(state.moves, PL_MOVES) +
+      " · " + state.pushes + " " + plural(state.pushes, PL_PUSHES);
+    btnNextEl.textContent = (cur < levels.length - 1) ? "Следующий уровень" : "Играть заново";
+    winEl.hidden = false;
+    updateLevelButtons();
+    updateHud();
+  }
+
+  function undo() {
+    if (won || !history.length) return;
+    state = history.pop();
+    say("");
+    render();
+    updateHud();
+  }
+
+  function hint() {
+    if (won) return;
+    var d = hintAll[cur][C.keyOf(state)];
+    if (!d) {
+      say("Подсказка знает короткое решение только с самого начала. Отмените ходы или нажмите «Заново».");
+      return;
+    }
+    clearFlash();
+    dirBtns[d].classList.add("flash");
+    say("Подсказка: шаг " + DIR_NAME[d] + ".");
+    hintTimer = setTimeout(clearFlash, 1400);
+  }
+
+  btnUndoEl.addEventListener("click", undo);
+  btnRestartEl.addEventListener("click", function () { loadLevel(cur); });
+  btnHintEl.addEventListener("click", hint);
+  btnNextEl.addEventListener("click", function () {
+    if (cur < levels.length - 1) loadLevel(cur + 1);
+    else loadLevel(0);
+  });
+  btnAgainEl.addEventListener("click", function () { loadLevel(cur); });
+
+  for (var d in dirBtns) {
+    (function (dir) {
+      dirBtns[dir].addEventListener("click", function () { doMove(dir); });
+    })(d);
+  }
+
+  var touchStart = null;
+  boardEl.addEventListener("touchstart", function (e) {
+    if (e.touches && e.touches.length) {
+      touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    }
+  }, { passive: true });
+  boardEl.addEventListener("touchend", function (e) {
+    if (!touchStart) return;
+    var t = e.changedTouches && e.changedTouches[0];
+    if (!t) { touchStart = null; return; }
+    var dx = t.clientX - touchStart.x, dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) doMove(dx > 0 ? "R" : "L");
+    else doMove(dy > 0 ? "D" : "U");
+  }, { passive: true });
+
+  document.addEventListener("keydown", function (e) {
+    var map = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R", w: "U", s: "D", a: "L", d: "R" };
+    var dir = map[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    doMove(dir);
+  });
+
+  buildPad();
+  buildGarland();
+  buildSnow();
+  buildLevelButtons();
+  loadLevel(0);
+
+  window.__sokoban = {
+    get state() { return state; },
+    get cur() { return cur; },
+    get won() { return won; },
+    get best() { return best; },
+    levels: levels,
+    parsed: parsedAll,
+    doMove: doMove,
+    undo: undo,
+    hint: hint,
+    loadLevel: loadLevel
+  };
+})();
+</script>
+</body>
+</html>
