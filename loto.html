@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лото: где закроется карточка · симуляция «МаТема»</title>
+<style>
+  :root{
+    --bg:#f3eee1; --paper:#faf7ef; --ink:#2c2721; --soft:#544c41; --muted:#6f665a;
+    --line:#e1d7c4; --line-soft:#e8e0cf; --accent:#8a6b4a; --rub:#c1743a; --closed:#a85a25;
+    --serif:Georgia,"Times New Roman",serif;
+    --sans:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.5;display:flex;justify-content:center;padding:16px 14px 28px}
+  .app{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+  header.top{text-align:center;padding:2px 0 0}
+  .kicker{margin:0 0 8px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .mark{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rub);margin-right:8px;vertical-align:1px}
+  h1{margin:0 0 6px;font-family:var(--serif);font-weight:400;font-size:27px;line-height:1.15}
+  .sub{margin:0;color:var(--soft);font-size:13.5px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 6px 18px rgba(80,60,30,.06)}
+  .board{display:grid;grid-template-columns:repeat(9,1fr);border:1.5px solid #cdbb9f;border-radius:7px;overflow:hidden;background:#fffdf7}
+  .cell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-right:1px solid #e4d7bf;border-bottom:1px solid #e4d7bf;font-weight:700;font-size:clamp(13px,4vw,16px);font-variant-numeric:tabular-nums;color:var(--ink);background:#fffdf7;transition:background .15s ease,color .15s ease}
+  .cell:nth-child(9n){border-right:0}
+  .cell:nth-child(n+19){border-bottom:0}
+  .cell.blank{background:#f6efdf}
+  .cell.closed{background:var(--closed);color:#fff;animation:pop .22s ease}
+  @keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .hud{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:7px 4px 6px;text-align:center}
+  .stat .k{display:block;font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+  .stat .v{display:block;font-family:var(--serif);font-size:21px;line-height:1.25;color:var(--ink);font-variant-numeric:tabular-nums}
+  .console{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:12px}
+  .barrel-wrap{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .barrel{flex:0 0 auto;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 28%,#f2dfbd 0%,#e4c99e 48%,#cda471 100%);border:2px solid #b58a56;box-shadow:inset 0 2px 3px rgba(255,255,255,.55),inset 0 -5px 7px rgba(120,80,40,.24),0 4px 10px rgba(90,60,30,.14);font-family:var(--serif);font-size:25px;font-weight:700;color:#4a3220;font-variant-numeric:tabular-nums}
+  .barrel.pop{animation:pop .22s ease}
+  .console-text{min-width:0}
+  .last-label{margin:0;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .last-note{margin:2px 0 0;font-size:13.5px;color:var(--soft)}
+  .btn{appearance:none;border:0;width:100%;border-radius:12px;padding:13px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s ease,background .2s ease,opacity .2s ease}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.42;cursor:default;transform:none}
+  .btn.primary{background:var(--rub);color:#fff;box-shadow:0 3px 0 #9f5620}
+  .btn.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #9f5620}
+  .btn.soft{background:#efe6d3;color:var(--ink);border:1px solid var(--line)}
+  .btn.ghost{background:transparent;color:var(--soft);border:1px solid var(--line)}
+  .btn.dark{background:#3a3128;color:#faf7ef}
+  .btn-row{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;margin-top:8px}
+  .result{margin:10px 0 0;min-height:1.4em;font-size:13.5px;color:var(--soft)}
+  .result.done{color:var(--closed);font-weight:600}
+  section.block{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+  h2{margin:0 0 6px;font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .sim-sub{margin:0 0 10px;font-size:13.5px;color:var(--soft)}
+  .sim-box{margin-top:12px}
+  .sim-hud .stat{background:#f6efdf;border-color:var(--line-soft)}
+  .sim-hud .stat .v{font-size:19px}
+  .bars{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .bar-row{display:grid;grid-template-columns:58px 1fr 46px;align-items:center;gap:8px;font-size:12.5px;color:var(--soft)}
+  .bar-label{white-space:nowrap}
+  .bar-track{height:10px;background:#efe6d3;border-radius:999px;overflow:hidden}
+  .bar-fill{height:100%;width:0;background:linear-gradient(90deg,#c1743a,#a85a25);border-radius:999px;transition:width .45s ease}
+  .bar-val{text-align:right;font-variant-numeric:tabular-nums}
+  .sim-note{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+  .why p{margin:0;font-size:13.5px;color:var(--soft)}
+  footer{text-align:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:2px}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="app">
+
+  <header class="top">
+    <p class="kicker"><span class="mark"></span>Игротека · лото</p>
+    <h1>Где закроется ваша карточка</h1>
+    <p class="sub">Девяносто бочонков, пятнадцать чисел на карточке. Тяните по одному и смотрите, на каком ходу она закроется.</p>
+  </header>
+
+  <section class="card" aria-label="Карточка лото">
+    <div class="board" id="board"></div>
+  </section>
+
+  <section class="hud" aria-live="polite">
+    <div class="stat"><span class="k">Ход</span><span class="v" id="statMove">0</span></div>
+    <div class="stat"><span class="k">Закрыто</span><span class="v" id="statClosed">0 из 15</span></div>
+    <div class="stat"><span class="k">В мешке</span><span class="v" id="statLeft">90</span></div>
+  </section>
+
+  <section class="console">
+    <div class="barrel-wrap">
+      <div class="barrel" id="barrel" aria-hidden="true"><span id="barrelNum">?</span></div>
+      <div class="console-text">
+        <p class="last-label">Последний бочонок</p>
+        <p class="last-note" id="lastNote">Нажмите «Тянуть бочонок».</p>
+      </div>
+    </div>
+    <button class="btn primary" id="btnDraw" type="button">Тянуть бочонок</button>
+    <div class="btn-row">
+      <button class="btn soft" id="btnAuto" type="button">Тянуть до закрытия</button>
+      <button class="btn ghost" id="btnReset" type="button">Заново</button>
+    </div>
+    <p class="result" id="result" role="status" aria-live="polite"></p>
+  </section>
+
+  <section class="block sim">
+    <h2>Симуляция</h2>
+    <p class="sim-sub">Тысяча случайных партий. Посмотрите средние и то, на каких ходах закрываются карточки.</p>
+    <button class="btn dark" id="btnRun" type="button">Прогнать 1000 партий</button>
+    <div class="sim-box" id="simBox" hidden>
+      <div class="hud sim-hud">
+        <div class="stat"><span class="k">Средний первый</span><span class="v" id="avgFirst">—</span></div>
+        <div class="stat"><span class="k">Средний последний</span><span class="v" id="avgLast">—</span></div>
+        <div class="stat"><span class="k">Партий</span><span class="v" id="simCount">0</span></div>
+      </div>
+      <div class="bars" id="bars" aria-label="Распределение последнего бочонка"></div>
+      <p class="sim-note">Теория: первый свой бочонок в среднем на 5,7-м ходу, последний — на 85,3-м.</p>
+    </div>
+  </section>
+
+  <section class="block why">
+    <h2>Почему 86</h2>
+    <p>Пятнадцать ваших чисел режут мешок на шестнадцать промежутков. Чужих бочонков семьдесят пять, значит, на каждый промежуток в среднем приходится 75 ÷ 16 ≈ 4,7. Первый свой номер ждёт примерно шестого хода, последний — восемьдесят шестого.</p>
+  </section>
+
+  <footer>«МаТема» · Игротека · 25 декабря 2026</footer>
+
+</main>
+<script>
+(function(){
+  'use strict';
+  var RANGES = [[1,9],[10,19],[20,29],[30,39],[40,49],[50,59],[60,69],[70,79],[80,90]];
+  var BIN_LABELS = ['до 70','71–75','76–80','81–85','86–90'];
+  var BIN_EDGES = [70,75,80,85,90];
+
+  function randInt(n){ return Math.floor(Math.random()*n); }
+  function shuffle(a){ for(var i=a.length-1;i>0;i--){ var j=randInt(i+1); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function range(lo,hi){ var r=[]; for(var i=lo;i<=hi;i++) r.push(i); return r; }
+  function fmt(x){ return x.toFixed(1).replace('.', ','); }
+  function plural(n, one, few, many){
+    var m = Math.abs(n) % 100;
+    if(m >= 11 && m <= 14) return many;
+    m = m % 10;
+    if(m === 1) return one;
+    if(m >= 2 && m <= 4) return few;
+    return many;
+  }
+
+  // Карточка лото: 3 ряда по 9 колонок, в каждом ряду 5 чисел, в колонке 1 или 2 числа.
+  function makeCard(){
+    for(var attempt=0; attempt<2000; attempt++){
+      var counts = [1,1,1,1,1,1,1,1,1];
+      var doubles = shuffle([0,1,2,3,4,5,6,7,8]).slice(0,6);
+      for(var i=0;i<doubles.length;i++) counts[doubles[i]]++;
+      var rows = [[null,null,null,null,null,null,null,null,null],
+                  [null,null,null,null,null,null,null,null,null],
+                  [null,null,null,null,null,null,null,null,null]];
+      var rowCount = [0,0,0];
+      var ok = true;
+      var colOrder = shuffle([0,1,2,3,4,5,6,7,8]);
+      for(var k=0;k<colOrder.length;k++){
+        var c = colOrder[k], need = counts[c];
+        var available = [0,1,2].filter(function(r){ return rowCount[r] < 5; });
+        if(available.length < need){ ok = false; break; }
+        var chosen = shuffle(available).slice(0, need);
+        var pool = shuffle(range(RANGES[c][0], RANGES[c][1]));
+        for(var q=0;q<need;q++){
+          rows[chosen[q]][c] = pool[q];
+          rowCount[chosen[q]]++;
+        }
+      }
+      if(ok && rowCount[0] === 5 && rowCount[1] === 5 && rowCount[2] === 5) return rows;
+    }
+    throw new Error('Не удалось собрать карточку');
+  }
+
+  var board = document.getElementById('board');
+  var barrelNum = document.getElementById('barrelNum');
+  var barrel = document.getElementById('barrel');
+  var lastNote = document.getElementById('lastNote');
+  var result = document.getElementById('result');
+  var statMove = document.getElementById('statMove');
+  var statClosed = document.getElementById('statClosed');
+  var statLeft = document.getElementById('statLeft');
+  var btnDraw = document.getElementById('btnDraw');
+  var btnAuto = document.getElementById('btnAuto');
+  var btnReset = document.getElementById('btnReset');
+  var btnRun = document.getElementById('btnRun');
+  var simBox = document.getElementById('simBox');
+  var avgFirst = document.getElementById('avgFirst');
+  var avgLast = document.getElementById('avgLast');
+  var simCount = document.getElementById('simCount');
+  var bars = document.getElementById('bars');
+
+  var cardRows, cardSet, order, pos, closedCount, firstHit, lastHit, finished, autoTimer;
+  var cellByNum;
+  var simTotal = 0, simFirst = 0, simLast = 0, simBins = [0,0,0,0,0];
+  var barFills = [], barVals = [];
+
+  function buildBars(){
+    for(var i=0;i<BIN_LABELS.length;i++){
+      var row = document.createElement('div'); row.className = 'bar-row';
+      var lab = document.createElement('span'); lab.className = 'bar-label'; lab.textContent = BIN_LABELS[i];
+      var track = document.createElement('div'); track.className = 'bar-track';
+      var fill = document.createElement('div'); fill.className = 'bar-fill';
+      track.appendChild(fill);
+      var val = document.createElement('span'); val.className = 'bar-val'; val.textContent = '0%';
+      row.appendChild(lab); row.appendChild(track); row.appendChild(val);
+      bars.appendChild(row);
+      barFills.push(fill); barVals.push(val);
+    }
+  }
+
+  function renderCard(){
+    board.innerHTML = '';
+    cellByNum = new Map();
+    for(var r=0;r<3;r++){
+      for(var c=0;c<9;c++){
+        var v = cardRows[r][c];
+        var d = document.createElement('div');
+        if(v === null){ d.className = 'cell blank'; }
+        else { d.className = 'cell'; d.textContent = v; cellByNum.set(v, d); }
+        board.appendChild(d);
+      }
+    }
+  }
+
+  function updateHud(){
+    statMove.textContent = pos;
+    statClosed.textContent = closedCount + ' из 15';
+    statLeft.textContent = 90 - pos;
+  }
+
+  function renderResult(){
+    if(finished){
+      var left = 90 - pos;
+      var text = 'Карточка закрылась на ' + pos + '-м ходу. В мешке осталось ' + left + ' ' + plural(left,'бочонок','бочонка','бочонков') + '.';
+      if(simTotal > 0) text += ' В среднем по симуляции — ' + fmt(simLast / simTotal) + '.';
+      result.textContent = text;
+      result.classList.add('done');
+    } else if(firstHit === null){
+      result.textContent = 'Первый свой бочонок ещё не выпал.';
+      result.classList.remove('done');
+    } else {
+      result.textContent = 'Первый свой — на ' + firstHit + '-м ходу, последний — на ' + lastHit + '-м. Закрыто ' + closedCount + ' из 15.';
+      result.classList.remove('done');
+    }
+  }
+
+  function stopAuto(){ if(autoTimer){ clearInterval(autoTimer); autoTimer = null; } }
+
+  function startAuto(){
+    if(finished || autoTimer) return;
+    btnDraw.disabled = true;
+    btnAuto.disabled = true;
+    autoTimer = setInterval(function(){ drawOne(); }, 45);
+  }
+
+  function finish(){
+    finished = true;
+    stopAuto();
+    btnDraw.disabled = true;
+    btnAuto.disabled = true;
+    lastNote.textContent = 'Карточка закрыта.';
+    renderResult();
+  }
+
+  function drawOne(){
+    if(finished) return false;
+    var n = order[pos];
+    pos++;
+    var hit = cardSet.has(n);
+    barrelNum.textContent = n;
+    barrel.classList.remove('pop');
+    void barrel.offsetWidth;
+    barrel.classList.add('pop');
+    if(hit){
+      closedCount++;
+      if(firstHit === null) firstHit = pos;
+      lastHit = pos;
+      var cell = cellByNum.get(n);
+      if(cell) cell.classList.add('closed');
+    }
+    updateHud();
+    if(closedCount === 15){ finish(); return true; }
+    if(hit){
+      if(firstHit === pos) lastNote.textContent = 'Первый свой номер — ' + pos + '-й ход. Осталось закрыть ' + (15 - closedCount) + '.';
+      else lastNote.textContent = 'Ваш номер. Закрыто ' + closedCount + ' из 15.';
+    } else {
+      lastNote.textContent = 'Чужой номер.';
+    }
+    renderResult();
+    return true;
+  }
+
+  function newGame(){
+    stopAuto();
+    cardRows = makeCard();
+    cardSet = new Set();
+    for(var r=0;r<3;r++) for(var c=0;c<9;c++){ if(cardRows[r][c] !== null) cardSet.add(cardRows[r][c]); }
+    order = shuffle(range(1,90));
+    pos = 0; closedCount = 0; firstHit = null; lastHit = null; finished = false;
+    renderCard();
+    updateHud();
+    barrelNum.textContent = '?';
+    lastNote.textContent = 'Нажмите «Тянуть бочонок».';
+    btnDraw.disabled = false;
+    btnAuto.disabled = false;
+    renderResult();
+  }
+
+  function binIndex(mx){
+    for(var i=0;i<BIN_EDGES.length;i++){ if(mx <= BIN_EDGES[i]) return i; }
+    return BIN_EDGES.length - 1;
+  }
+
+  function renderSim(){
+    simBox.hidden = false;
+    avgFirst.textContent = fmt(simFirst / simTotal);
+    avgLast.textContent = fmt(simLast / simTotal);
+    simCount.textContent = String(simTotal);
+    for(var i=0;i<simBins.length;i++){
+      var share = simBins[i] / simTotal * 100;
+      barFills[i].style.width = Math.min(100, share).toFixed(2) + '%';
+      barVals[i].textContent = (share < 0.05 ? '0' : fmt(share)) + '%';
+    }
+  }
+
+  function runBatch(n){
+    for(var t=0;t<n;t++){
+      var picked = new Set();
+      while(picked.size < 15) picked.add(1 + randInt(90));
+      var mn = 91, mx = 0;
+      picked.forEach(function(v){ if(v < mn) mn = v; if(v > mx) mx = v; });
+      simFirst += mn;
+      simLast += mx;
+      simTotal++;
+      simBins[binIndex(mx)]++;
+    }
+    renderSim();
+    if(finished) renderResult();
+  }
+
+  btnDraw.addEventListener('click', function(){ drawOne(); });
+  btnAuto.addEventListener('click', startAuto);
+  btnReset.addEventListener('click', newGame);
+  btnRun.addEventListener('click', function(){ runBatch(1000); });
+
+  buildBars();
+  newGame();
+})();
+</script>
+</body>
+</html>
